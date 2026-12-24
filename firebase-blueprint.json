@@ -1,0 +1,225 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Digital business card profile and executive identity synced with Room offline cache.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "uuid": { "type": "string", "description": "RFC4122 deterministic UUID" },
+        "fullName": { "type": "string" },
+        "jobTitle": { "type": "string" },
+        "company": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "website": { "type": "string" },
+        "bio": { "type": "string" },
+        "template": { "type": "string", "enum": ["executive", "minimal", "luxury_gold", "corporate", "creative", "startup", "personal_brand", "finance", "healthcare", "academic"] },
+        "themeColor": { "type": "string" },
+        "linkedin": { "type": "string" },
+        "twitter": { "type": "string" },
+        "instagram": { "type": "string" },
+        "whatsapp": { "type": "string" },
+        "calendly": { "type": "string" },
+        "portfolio": { "type": "string" },
+        "industry": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "bannerUrl": { "type": "string" },
+        "status": { "type": "string", "enum": ["Active", "Suspended", "Pending"] },
+        "role": { "type": "string", "enum": ["super_admin", "executive", "manager", "individual"] },
+        "plan": { "type": "string", "enum": ["Free", "Pro", "Business"] },
+        "profileViews": { "type": "integer" },
+        "cardSaves": { "type": "integer" },
+        "aiCreditsUsed": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients submit FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Clients submit FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "uuid", "fullName", "email", "template", "themeColor", "status", "role", "createdAt", "updatedAt"]
+    },
+    "Contact": {
+      "title": "Contact",
+      "description": "Smart Contact Vault entry with AI enrichment metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "uuid": { "type": "string" },
+        "firstName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "fullName": { "type": "string" },
+        "jobTitle": { "type": "string" },
+        "company": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "industry": { "type": "string" },
+        "roleLevel": { "type": "string" },
+        "opportunityType": { "type": "string" },
+        "contactScore": { "type": "integer" },
+        "aiTags": { "type": "array" },
+        "aiSummary": { "type": "string" },
+        "metAt": { "type": "string" },
+        "notes": { "type": "string" },
+        "profilePhoto": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "uuid", "fullName", "createdAt", "updatedAt"]
+    },
+    "Note": {
+      "title": "Note",
+      "description": "Voice call transcript or executive vault note.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "uuid": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "uuid", "content", "createdAt", "updatedAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "User notification or delivered broadcast.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "uuid": { "type": "string" },
+        "type": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "priority": { "type": "string", "enum": ["normal", "urgent"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "uuid", "type", "content", "read", "createdAt", "updatedAt"]
+    },
+    "BiometricCredential": {
+      "title": "BiometricCredential",
+      "description": "Registered hardware biometric credential metadata for Smart Vault.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "uuid": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "credentialId": { "type": "string" },
+        "type": { "type": "string" },
+        "rawId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "uuid", "userEmail", "credentialId", "type", "createdAt"]
+    },
+    "CardComment": {
+      "title": "CardComment",
+      "description": "Design feedback comment attached to a digital card.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "cardId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "cardId", "authorName", "text", "createdAt"]
+    },
+    "Broadcast": {
+      "title": "Broadcast",
+      "description": "Global announcement dispatched by super_admin.",
+      "type": "object",
+      "properties": {
+        "adminId": { "type": "string" },
+        "subject": { "type": "string" },
+        "body": { "type": "string" },
+        "priority": { "type": "string", "enum": ["normal", "urgent"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminId", "subject", "body", "priority", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Security audit trail written by admins.",
+      "type": "object",
+      "properties": {
+        "adminId": { "type": "string" },
+        "adminEmail": { "type": "string" },
+        "action": { "type": "string" },
+        "details": { "type": "string" },
+        "level": { "type": "string", "enum": ["INFO", "SECURITY", "PERFORMANCE", "BROADCAST"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminId", "adminEmail", "action", "details", "level", "createdAt"]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Global platform feature toggles managed by admins.",
+      "type": "object",
+      "properties": {
+        "signupsEnabled": { "type": "boolean" },
+        "copilotSpeed": { "type": "string", "enum": ["fast", "balanced", "deep"] },
+        "maintenanceMode": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["signupsEnabled", "copilotSpeed", "maintenanceMode", "updatedAt"]
+    },
+    "ProximitySession": {
+      "title": "ProximitySession",
+      "description": "Public card headline broadcasted for nearby proximity discovery (no PII).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "jobTitle": { "type": "string" },
+        "company": { "type": "string" },
+        "industry": { "type": "string" },
+        "matchScore": { "type": "integer" },
+        "distanceMeters": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "jobTitle", "company", "active", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Private user profile and digital card data."
+    },
+    "/users/{userId}/contacts/{contactId}": {
+      "schema": { "$ref": "Contact" },
+      "description": "User-scoped Smart Contact Vault."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "Note" },
+      "description": "User-scoped executive notes and voice transcripts."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "NotificationItem" },
+      "description": "User-scoped notifications inbox."
+    },
+    "/users/{userId}/biometric_credentials/{credId}": {
+      "schema": { "$ref": "BiometricCredential" },
+      "description": "User-scoped biometric credential metadata."
+    },
+    "/card_comments/{commentId}": {
+      "schema": { "$ref": "CardComment" },
+      "description": "Comments thread for digital card design concepts."
+    },
+    "/broadcasts/{broadcastId}": {
+      "schema": { "$ref": "Broadcast" },
+      "description": "Global announcements from super admins."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "AuditLog" },
+      "description": "Admin security audit logs."
+    },
+    "/app_config/{configId}": {
+      "schema": { "$ref": "AppConfig" },
+      "description": "Global app configuration document."
+    },
+    "/proximity_sessions/{sessionId}": {
+      "schema": { "$ref": "ProximitySession" },
+      "description": "Public proximity radar session records without PII."
+    }
+  }
+}

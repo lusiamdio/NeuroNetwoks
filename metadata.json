@@ -1,0 +1,6 @@
+{
+  "name": "Neuro NetWorks",
+  "description": "AI-powered executive networking platform, digital business card studio, biometric-gated contact vault, and communication hub.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

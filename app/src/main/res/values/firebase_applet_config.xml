@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-neuronet-6aa1821f-9ed3-4a2f-96bd-ad0966ef995b</string>
+    <string name="recaptcha_site_key" translatable="false">6LeBJFAuAAAAACY0Nu-_IFlHs_TETc-at_hNQQVb</string>
+</resources>
