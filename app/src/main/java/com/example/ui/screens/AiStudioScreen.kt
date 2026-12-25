@@ -60,6 +60,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -106,13 +107,20 @@ fun AiStudioScreen(
     syncState: SyncBannerState,
     comments: List<CardComment>,
     aiViewModel: AiStudioViewModel,
+    initialTab: Int = 0,
+    onTabChanged: (Int) -> Unit = {},
     onSaveProfile: (UserProfile) -> Unit,
     onAddComment: (String, String) -> Unit,
     onCreditUsed: () -> Unit,
+    onNavigate: (String) -> Unit,
     onToast: (String) -> Unit
 ) {
-    var topTab by remember { mutableIntStateOf(0) } // 0 = AI Labs Playground, 1 = Design Concepts
+    var topTab by remember { mutableIntStateOf(initialTab) } // 0 = AI Labs, 1 = Card Builder, 2 = Concepts
     var labModule by remember { mutableIntStateOf(0) } // 0 = Chat, 1 = Image, 2 = Mic STT
+
+    LaunchedEffect(initialTab) {
+        topTab = initialTab
+    }
 
     val pulse = rememberInfiniteTransition(label = "brain_pulse")
     val pulseAlpha by pulse.animateFloat(0.55f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "a")
@@ -158,32 +166,61 @@ fun AiStudioScreen(
         }
 
         TabRow(selectedTabIndex = topTab, containerColor = Color.Transparent, contentColor = BrightCyan) {
-            Tab(selected = topTab == 0, onClick = { topTab = 0 }, text = { Text("AI Labs Playground") })
-            Tab(selected = topTab == 1, onClick = { topTab = 1 }, text = { Text("Design Concepts") })
+            Tab(
+                selected = topTab == 0,
+                onClick = {
+                    topTab = 0
+                    onTabChanged(0)
+                },
+                text = { Text("AI Labs", maxLines = 1) }
+            )
+            Tab(
+                selected = topTab == 1,
+                onClick = {
+                    topTab = 1
+                    onTabChanged(1)
+                },
+                text = { Text("Card Builder", maxLines = 1) }
+            )
+            Tab(
+                selected = topTab == 2,
+                onClick = {
+                    topTab = 2
+                    onTabChanged(2)
+                },
+                text = { Text("Concepts", maxLines = 1) }
+            )
         }
 
-        if (topTab == 0) {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                val modules = listOf("Gemini Chatbot", "AI Studio Image", "Microphone STT")
-                items(modules.size) { idx ->
-                    FilterChip(
-                        selected = labModule == idx,
-                        onClick = { labModule = idx },
-                        label = { Text(modules[idx]) }
-                    )
+        when (topTab) {
+            0 -> {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val modules = listOf("Gemini Chatbot", "AI Studio Image", "Microphone STT")
+                    items(modules.size) { idx ->
+                        FilterChip(
+                            selected = labModule == idx,
+                            onClick = { labModule = idx },
+                            label = { Text(modules[idx]) }
+                        )
+                    }
+                }
+
+                when (labModule) {
+                    0 -> GeminiChatbotModule(aiViewModel, onCreditUsed)
+                    1 -> AiImageStudioModule(aiViewModel, onCreditUsed)
+                    2 -> MicrophoneSttModule(onToast)
                 }
             }
-
-            when (labModule) {
-                0 -> GeminiChatbotModule(aiViewModel, onCreditUsed)
-                1 -> AiImageStudioModule(aiViewModel, onCreditUsed)
-                2 -> MicrophoneSttModule(onToast)
-            }
-        } else {
-            DesignConceptsTab(profile, comments, aiViewModel, onSaveProfile, onAddComment, onCreditUsed, onToast)
+            1 -> CardBuilderScreen(
+                profile = profile,
+                onSaveProfile = onSaveProfile,
+                onNavigate = onNavigate,
+                embedded = true
+            )
+            else -> DesignConceptsTab(profile, comments, aiViewModel, onSaveProfile, onAddComment, onCreditUsed, onToast)
         }
     }
 }

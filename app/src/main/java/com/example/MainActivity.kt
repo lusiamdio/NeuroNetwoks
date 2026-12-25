@@ -23,14 +23,10 @@ import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.DocumentScanner
-import androidx.compose.material.icons.filled.FaceRetouchingNatural
-import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.VideoCall
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
@@ -76,12 +72,8 @@ import com.example.ui.screens.AdminConsoleScreen
 import com.example.ui.screens.AiNetworkingScreen
 import com.example.ui.screens.AiStudioScreen
 import com.example.ui.screens.AuthScreen
-import com.example.ui.screens.CardBuilderScreen
 import com.example.ui.screens.CardViewScreen
 import com.example.ui.screens.DashboardScreen
-import com.example.ui.screens.FaceBiometricsScreen
-import com.example.ui.screens.GoogleChatScreen
-import com.example.ui.screens.GoogleMeetScreen
 import com.example.ui.screens.MyCardsScreen
 import com.example.ui.screens.PersonalAnalyticsScreen
 import com.example.ui.screens.PricingPlansScreen
@@ -176,7 +168,22 @@ private fun AuthenticatedShell(uid: String) {
     val drawerState = rememberDrawerState(DrawerValue.Closed)
 
     var currentRoute by remember { mutableStateOf("dashboard") }
+    var aiStudioInitialTab by remember { mutableStateOf(0) }
     var activeCallContact by remember { mutableStateOf<Contact?>(null) }
+
+    val navigateTo: (String) -> Unit = { route ->
+        when (route) {
+            "card_builder" -> {
+                aiStudioInitialTab = 1
+                currentRoute = "ai_studio"
+            }
+            "ai_studio" -> {
+                aiStudioInitialTab = 0
+                currentRoute = "ai_studio"
+            }
+            else -> currentRoute = route
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.toast.collect { msg -> snackbarHostState.showSnackbar(msg) }
@@ -205,9 +212,16 @@ private fun AuthenticatedShell(uid: String) {
         return
     }
 
-    // Handle Back Navigation cleanly to Dashboard
+    // Handle Back Navigation cleanly
     BackHandler(enabled = currentRoute != "dashboard") {
-        currentRoute = if (currentRoute == "voice_call") "vault" else "dashboard"
+        currentRoute = when (currentRoute) {
+            "voice_call" -> "vault"
+            "templates" -> {
+                aiStudioInitialTab = 1
+                "ai_studio"
+            }
+            else -> "dashboard"
+        }
     }
 
     // Full-screen Voice Call overlay
@@ -227,12 +241,8 @@ private fun AuthenticatedShell(uid: String) {
             DrawerRoute("scanner", "Card Scanner", Icons.Filled.DocumentScanner),
             DrawerRoute("ai_studio", "AI Studio", Icons.Filled.Psychology),
             DrawerRoute("ai_networking", "AI Networking", Icons.Filled.AutoAwesome),
-            DrawerRoute("biometrics", "Face Biometrics", Icons.Filled.FaceRetouchingNatural),
-            DrawerRoute("chat", "Google Chat", Icons.Filled.Forum),
-            DrawerRoute("meet", "Google Meet", Icons.Filled.VideoCall),
             DrawerRoute("alerts", "Proximity Alerts", Icons.Filled.Radar),
             DrawerRoute("my_cards", "My Cards", Icons.Filled.CreditCard),
-            DrawerRoute("card_builder", "Card Builder", Icons.Filled.Palette),
             DrawerRoute("analytics", "Analytics", Icons.Filled.BarChart),
             DrawerRoute("pricing", "Plans & Pricing", Icons.Filled.WorkspacePremium),
             DrawerRoute("settings", "Settings", Icons.Filled.Settings)
@@ -262,7 +272,7 @@ private fun AuthenticatedShell(uid: String) {
                             label = { Text(item.label) },
                             selected = currentRoute == item.route,
                             onClick = {
-                                currentRoute = item.route
+                                navigateTo(item.route)
                                 scope.launch { drawerState.close() }
                             },
                             colors = NavigationDrawerItemDefaults.colors(
@@ -304,7 +314,7 @@ private fun AuthenticatedShell(uid: String) {
                     notifications = notifications,
                     broadcasts = broadcasts,
                     onMenuClick = { scope.launch { drawerState.open() } },
-                    onNavigate = { route -> currentRoute = route },
+                    onNavigate = { route -> navigateTo(route) },
                     onMarkAllRead = { viewModel.markAllNotificationsRead() },
                     onSignOut = doSignOut
                 )
@@ -322,25 +332,21 @@ private fun AuthenticatedShell(uid: String) {
                         profile = activeProfile,
                         contactsCount = contacts.size,
                         proximityCount = proximitySessions.count { it.userId != uid },
-                        onNavigate = { currentRoute = it },
+                        onNavigate = navigateTo,
                         onToast = { viewModel.emitToast(it) }
                     )
                     "my_cards" -> MyCardsScreen(
                         profile = activeProfile,
                         onSaveProfile = { viewModel.saveProfile(it) },
-                        onNavigate = { currentRoute = it }
+                        onNavigate = navigateTo
                     )
                     "card_view" -> CardViewScreen(profile = activeProfile)
-                    "card_builder" -> CardBuilderScreen(
-                        profile = activeProfile,
-                        onSaveProfile = { viewModel.saveProfile(it) },
-                        onNavigate = { currentRoute = it }
-                    )
                     "templates" -> TemplatesGalleryScreen(
                         profile = activeProfile,
                         onSelectTemplate = { templateId ->
                             viewModel.updateTemplate(templateId)
-                            currentRoute = "card_builder"
+                            aiStudioInitialTab = 1
+                            currentRoute = "ai_studio"
                         }
                     )
                     "vault" -> VaultScreen(
@@ -374,9 +380,12 @@ private fun AuthenticatedShell(uid: String) {
                         syncState = syncState,
                         comments = comments,
                         aiViewModel = aiViewModel,
+                        initialTab = aiStudioInitialTab,
+                        onTabChanged = { aiStudioInitialTab = it },
                         onSaveProfile = { viewModel.saveProfile(it) },
                         onAddComment = { cardId, text -> viewModel.addCardComment(cardId, text) },
                         onCreditUsed = { viewModel.recordAiCreditUsage() },
+                        onNavigate = navigateTo,
                         onToast = { viewModel.emitToast(it) }
                     )
                     "ai_networking" -> AiNetworkingScreen(
@@ -385,23 +394,11 @@ private fun AuthenticatedShell(uid: String) {
                         onCreditUsed = { viewModel.recordAiCreditUsage() },
                         onToast = { viewModel.emitToast(it) }
                     )
-                    "biometrics" -> FaceBiometricsScreen(
-                        aiViewModel = aiViewModel,
-                        onCreditUsed = { viewModel.recordAiCreditUsage() }
-                    )
                     "alerts" -> ProximityAlertsScreen(
                         currentUserId = uid,
                         sessions = proximitySessions,
                         onPublishBroadcast = { viewModel.publishProximity(it) },
                         onConnectContact = { viewModel.saveContact(it) }
-                    )
-                    "chat" -> GoogleChatScreen(
-                        userEmail = activeProfile.email,
-                        onToast = { viewModel.emitToast(it) }
-                    )
-                    "meet" -> GoogleMeetScreen(
-                        userEmail = activeProfile.email,
-                        onToast = { viewModel.emitToast(it) }
                     )
                     "settings" -> SettingsScreen(
                         profile = activeProfile,

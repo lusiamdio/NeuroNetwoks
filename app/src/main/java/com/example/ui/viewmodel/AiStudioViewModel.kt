@@ -7,8 +7,6 @@ import com.example.data.model.CardConcept
 import com.example.data.model.ChatMessage
 import com.example.data.model.Contact
 import com.example.data.model.ExtractedCard
-import com.example.data.model.FaceComparisonResult
-import com.example.data.model.FaceDetectionResult
 import com.example.data.model.UserProfile
 import com.example.data.repository.AiRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,20 +40,6 @@ sealed interface ConceptState {
     data object Loading : ConceptState
     data class Success(val concept: CardConcept) : ConceptState
     data class Error(val message: String) : ConceptState
-}
-
-sealed interface FaceAnalyzeState {
-    data object Idle : FaceAnalyzeState
-    data object Loading : FaceAnalyzeState
-    data class Success(val result: FaceDetectionResult) : FaceAnalyzeState
-    data class Error(val message: String) : FaceAnalyzeState
-}
-
-sealed interface FaceCompareState {
-    data object Idle : FaceCompareState
-    data object Loading : FaceCompareState
-    data class Success(val result: FaceComparisonResult) : FaceCompareState
-    data class Error(val message: String) : FaceCompareState
 }
 
 class AiStudioViewModel(
@@ -223,41 +207,6 @@ class AiStudioViewModel(
                     _outreachMap.value = _outreachMap.value + (id to "Error: ${err.localizedMessage ?: "Unable to draft message."}")
                 }
             _outreachLoadingId.value = null
-        }
-    }
-
-    // --- Face Biometrics ---
-    private val _faceAnalyzeState = MutableStateFlow<FaceAnalyzeState>(FaceAnalyzeState.Idle)
-    val faceAnalyzeState: StateFlow<FaceAnalyzeState> = _faceAnalyzeState.asStateFlow()
-
-    fun analyzeFace(bitmap: Bitmap, onCreditUsed: () -> Unit) {
-        _faceAnalyzeState.value = FaceAnalyzeState.Loading
-        viewModelScope.launch {
-            aiRepository.analyzeFaceBiometrics(bitmap)
-                .onSuccess {
-                    _faceAnalyzeState.value = FaceAnalyzeState.Success(it)
-                    onCreditUsed()
-                }
-                .onFailure { err ->
-                    _faceAnalyzeState.value = FaceAnalyzeState.Error(err.localizedMessage ?: "Face analysis failed.")
-                }
-        }
-    }
-
-    private val _faceCompareState = MutableStateFlow<FaceCompareState>(FaceCompareState.Idle)
-    val faceCompareState: StateFlow<FaceCompareState> = _faceCompareState.asStateFlow()
-
-    fun compareFaces(bitmapA: Bitmap, bitmapB: Bitmap, onCreditUsed: () -> Unit) {
-        _faceCompareState.value = FaceCompareState.Loading
-        viewModelScope.launch {
-            aiRepository.compareFaces(bitmapA, bitmapB)
-                .onSuccess {
-                    _faceCompareState.value = FaceCompareState.Success(it)
-                    onCreditUsed()
-                }
-                .onFailure { err ->
-                    _faceCompareState.value = FaceCompareState.Error(err.localizedMessage ?: "Face comparison failed.")
-                }
         }
     }
 }

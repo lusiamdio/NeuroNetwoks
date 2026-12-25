@@ -6,9 +6,6 @@ import com.example.data.model.CardConcept
 import com.example.data.model.ChatMessage
 import com.example.data.model.Contact
 import com.example.data.model.ExtractedCard
-import com.example.data.model.FaceComparisonResult
-import com.example.data.model.FaceDetectionResult
-import com.example.data.model.NormalizedPoint
 import com.example.data.model.UserProfile
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
@@ -29,10 +26,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
-import org.json.JSONArray
 import org.json.JSONObject
-import kotlin.math.abs
-import kotlin.math.sqrt
 
 private const val TAG = "AiRepository"
 private const val PRIMARY_MODEL = "gemini-4-hydrogen"
@@ -343,165 +337,6 @@ class AiRepository {
             Log.e(TAG, "Card concept generation failed", e)
             Result.failure(e)
         }
-    }
-
-    // 7. Face Biometrics Detection, Landmarks, Attributes & 64-D Embedding
-    private val faceSchema = Schema.obj(
-        properties = mapOf(
-            "label" to Schema.string(description = "Face identifier like FACE_1"),
-            "boxLeft" to Schema.double(description = "Normalized 0..1 bounding box left"),
-            "boxTop" to Schema.double(description = "Normalized 0..1 bounding box top"),
-            "boxRight" to Schema.double(description = "Normalized 0..1 bounding box right"),
-            "boxBottom" to Schema.double(description = "Normalized 0..1 bounding box bottom"),
-            "leftEyeX" to Schema.double(), "leftEyeY" to Schema.double(),
-            "rightEyeX" to Schema.double(), "rightEyeY" to Schema.double(),
-            "noseTipX" to Schema.double(), "noseTipY" to Schema.double(),
-            "mouthLeftX" to Schema.double(), "mouthLeftY" to Schema.double(),
-            "mouthRightX" to Schema.double(), "mouthRightY" to Schema.double(),
-            "leftEarX" to Schema.double(), "leftEarY" to Schema.double(),
-            "rightEarX" to Schema.double(), "rightEarY" to Schema.double(),
-            "chinX" to Schema.double(), "chinY" to Schema.double(),
-            "leftEyebrowX" to Schema.double(), "leftEyebrowY" to Schema.double(),
-            "rightEyebrowX" to Schema.double(), "rightEyebrowY" to Schema.double(),
-            "gender" to Schema.string(),
-            "ageRange" to Schema.string(),
-            "expression" to Schema.string(),
-            "glasses" to Schema.boolean(),
-            "embedding64" to Schema.array(
-                items = Schema.double(),
-                description = "Exactly 64 normalized floats between -1.0 and 1.0 representing facial biometric descriptor features"
-            )
-        )
-    )
-
-    suspend fun analyzeFaceBiometrics(bitmap: Bitmap): Result<FaceDetectionResult> {
-        return try {
-            val pModel = jsonModel(PRIMARY_MODEL, ThinkingLevel.LOW, faceSchema, 8192)
-            val fModel = jsonModel(FALLBACK_MODEL, ThinkingLevel.MINIMAL, faceSchema, 8192)
-            val scaled = scaleBitmapIfNeeded(bitmap, 1024)
-            val req = content {
-                image(scaled)
-                text(
-                    "Perform detailed facial biometric analysis on the primary face in this image. " +
-                        "Return normalized 0..1 bounding box coordinates, exact 0..1 facial landmark points, attributes, " +
-                        "and a 64-element float feature descriptor vector in embedding64 with values in [-1, 1]."
-                )
-            }
-            val rawJson = runWithFallback(pModel, fModel) { model ->
-                val sb = StringBuilder()
-                model.generateContentStream(req).collect { sb.append(it.text.orEmpty()) }
-                sb.toString()
-            }
-            Result.success(parseFaceDetection(JSONObject(rawJson)))
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e(TAG, "Face biometrics analysis failed", e)
-            Result.failure(e)
-        }
-    }
-
-    suspend fun compareFaces(bitmapA: Bitmap, bitmapB: Bitmap): Result<FaceComparisonResult> {
-        val resA = analyzeFaceBiometrics(bitmapA).getOrElse { return Result.failure(it) }
-        val resB = analyzeFaceBiometrics(bitmapB).getOrElse { return Result.failure(it) }
-
-        val cosine = cosineSimilarity(resA.embedding64, resB.embedding64)
-        val cosinePercent = (((cosine + 1f) / 2f) * 100f).coerceIn(0f, 100f)
-
-        val geomA = computeGeometricRatios(resA)
-        val geomB = computeGeometricRatios(resB)
-        val diff = abs(geomA.first - geomB.first) + abs(geomA.second - geomB.second)
-        val geometricPercent = ((1f - (diff / 1.5f)).coerceIn(0f, 1f)) * 100f
-
-        val finalScore = (0.75f * cosinePercent + 0.25f * geometricPercent).coerceIn(0f, 100f)
-        val matched = finalScore >= 75.0f
-        val summary = if (matched) {
-            "Identity alignment verified across 64-D descriptor and facial ratio geometry."
-        } else {
-            "Insufficient biometric alignment below 75.0% threshold."
-        }
-
-        return Result.success(
-            FaceComparisonResult(
-                scorePercent = finalScore,
-                cosinePercent = cosinePercent,
-                geometricPercent = geometricPercent,
-                matched = matched,
-                summary = summary,
-                faceA = resA,
-                faceB = resB
-            )
-        )
-    }
-
-    private fun parseFaceDetection(obj: JSONObject): FaceDetectionResult {
-        fun pt(kx: String, ky: String, fx: Float, fy: Float) =
-            NormalizedPoint(obj.optDouble(kx, fx.toDouble()).toFloat().coerceIn(0f, 1f), obj.optDouble(ky, fy.toDouble()).toFloat().coerceIn(0f, 1f))
-
-        val landmarks = mapOf(
-            "leftEye" to pt("leftEyeX", "leftEyeY", 0.41f, 0.39f),
-            "rightEye" to pt("rightEyeX", "rightEyeY", 0.59f, 0.39f),
-            "noseTip" to pt("noseTipX", "noseTipY", 0.50f, 0.49f),
-            "mouthLeft" to pt("mouthLeftX", "mouthLeftY", 0.43f, 0.58f),
-            "mouthRight" to pt("mouthRightX", "mouthRightY", 0.57f, 0.58f),
-            "leftEar" to pt("leftEarX", "leftEarY", 0.30f, 0.43f),
-            "rightEar" to pt("rightEarX", "rightEarY", 0.70f, 0.43f),
-            "chin" to pt("chinX", "chinY", 0.50f, 0.69f),
-            "leftEyebrow" to pt("leftEyebrowX", "leftEyebrowY", 0.41f, 0.34f),
-            "rightEyebrow" to pt("rightEyebrowX", "rightEyebrowY", 0.59f, 0.34f)
-        )
-
-        val arr = obj.optJSONArray("embedding64") ?: JSONArray()
-        val vec = MutableList(64) { idx ->
-            if (idx < arr.length()) arr.optDouble(idx, 0.0).toFloat().coerceIn(-1f, 1f) else 0f
-        }
-
-        return FaceDetectionResult(
-            label = obj.optString("label", "FACE_1").ifBlank { "FACE_1" },
-            boxLeft = obj.optDouble("boxLeft", 0.25).toFloat().coerceIn(0f, 0.9f),
-            boxTop = obj.optDouble("boxTop", 0.16).toFloat().coerceIn(0f, 0.9f),
-            boxRight = obj.optDouble("boxRight", 0.75).toFloat().coerceIn(0.1f, 1f),
-            boxBottom = obj.optDouble("boxBottom", 0.72).toFloat().coerceIn(0.1f, 1f),
-            landmarks = landmarks,
-            gender = obj.optString("gender", "Unknown"),
-            ageRange = obj.optString("ageRange", "30-40"),
-            expression = obj.optString("expression", "Neutral"),
-            glasses = obj.optBoolean("glasses", false),
-            embedding64 = vec
-        )
-    }
-
-    private fun cosineSimilarity(a: List<Float>, b: List<Float>): Float {
-        var dot = 0f
-        var magA = 0f
-        var magB = 0f
-        for (i in 0 until minOf(a.size, b.size)) {
-            dot += a[i] * b[i]
-            magA += a[i] * a[i]
-            magB += b[i] * b[i]
-        }
-        val denom = sqrt(magA) * sqrt(magB)
-        return if (denom == 0f) 0f else (dot / denom).coerceIn(-1f, 1f)
-    }
-
-    private fun computeGeometricRatios(face: FaceDetectionResult): Pair<Float, Float> {
-        val le = face.landmarks["leftEye"] ?: NormalizedPoint(0.4f, 0.4f)
-        val re = face.landmarks["rightEye"] ?: NormalizedPoint(0.6f, 0.4f)
-        val nt = face.landmarks["noseTip"] ?: NormalizedPoint(0.5f, 0.5f)
-        val ml = face.landmarks["mouthLeft"] ?: NormalizedPoint(0.43f, 0.6f)
-        val mr = face.landmarks["mouthRight"] ?: NormalizedPoint(0.57f, 0.6f)
-
-        val eyeDist = dist(le, re).coerceAtLeast(0.01f)
-        val eyeMid = NormalizedPoint((le.x + re.x) / 2f, (le.y + re.y) / 2f)
-        val eyeToNose = dist(eyeMid, nt) / eyeDist
-        val mouthToEye = dist(ml, mr) / eyeDist
-        return eyeToNose to mouthToEye
-    }
-
-    private fun dist(a: NormalizedPoint, b: NormalizedPoint): Float {
-        val dx = a.x - b.x
-        val dy = a.y - b.y
-        return sqrt(dx * dx + dy * dy)
     }
 
     private fun scaleBitmapIfNeeded(bitmap: Bitmap, maxDim: Int): Bitmap {

@@ -72,7 +72,8 @@ private val BrandHexSwatches = listOf(
 fun CardBuilderScreen(
     profile: UserProfile,
     onSaveProfile: (UserProfile) -> Unit,
-    onNavigate: (String) -> Unit
+    onNavigate: (String) -> Unit,
+    embedded: Boolean = false
 ) {
     var selectedTemplate by remember(profile.template) { mutableStateOf(CardTemplate.fromId(profile.template)) }
     var industry by remember(profile.industry) { mutableStateOf(profile.industry) }
@@ -109,7 +110,9 @@ fun CardBuilderScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text("Card Builder", style = MaterialTheme.typography.displaySmall, color = Color.White)
+                        if (!embedded) {
+                            Text("Card Builder", style = MaterialTheme.typography.displaySmall, color = Color.White)
+                        }
                         Text("LIVE IDENTITY STUDIO", style = MaterialTheme.typography.labelMedium, color = BrightCyan)
                     }
                     OutlinedButton(

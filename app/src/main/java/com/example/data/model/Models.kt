@@ -330,29 +330,3 @@ data class ExtractedCard(
     val phone: String,
     val industry: String
 )
-
-data class NormalizedPoint(val x: Float, val y: Float)
-
-data class FaceDetectionResult(
-    val label: String,
-    val boxLeft: Float,
-    val boxTop: Float,
-    val boxRight: Float,
-    val boxBottom: Float,
-    val landmarks: Map<String, NormalizedPoint>,
-    val gender: String,
-    val ageRange: String,
-    val expression: String,
-    val glasses: Boolean,
-    val embedding64: List<Float>
-)
-
-data class FaceComparisonResult(
-    val scorePercent: Float,
-    val cosinePercent: Float,
-    val geometricPercent: Float,
-    val matched: Boolean,
-    val summary: String,
-    val faceA: FaceDetectionResult,
-    val faceB: FaceDetectionResult
-)
