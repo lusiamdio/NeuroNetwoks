@@ -204,7 +204,11 @@ service cloud.firestore {
           'portfolio', 'industry', 'avatarUrl', 'bannerUrl', 'status', 'role', 'plan',
           'profileViews', 'cardSaves', 'aiCreditsUsed', 'createdAt', 'updatedAt'
         ]) &&
-        ((incoming().role == 'individual' && incoming().status == 'Active') || isAdmin());
+        ((incoming().role == 'individual' && incoming().status == 'Active' &&
+          (!('plan' in incoming()) || incoming().plan == 'Free') &&
+          (!('profileViews' in incoming()) || incoming().profileViews == 0) &&
+          (!('cardSaves' in incoming()) || incoming().cardSaves == 0) &&
+          (!('aiCreditsUsed' in incoming()) || incoming().aiCreditsUsed == 0)) || isAdmin());
 
       allow update: if isValidId(userId) && isValidUserProfile(incoming()) && (
         (
@@ -216,8 +220,7 @@ service cloud.firestore {
           incoming().diff(existing()).affectedKeys().hasOnly([
             'fullName', 'jobTitle', 'company', 'email', 'phone', 'website', 'bio',
             'template', 'themeColor', 'linkedin', 'twitter', 'instagram', 'whatsapp',
-            'calendly', 'portfolio', 'industry', 'avatarUrl', 'bannerUrl',
-            'plan', 'profileViews', 'cardSaves', 'aiCreditsUsed', 'updatedAt'
+            'calendly', 'portfolio', 'industry', 'avatarUrl', 'bannerUrl', 'updatedAt'
           ])
         ) || (
           isAdmin() &&
@@ -229,7 +232,7 @@ service cloud.firestore {
         )
       );
 
-      allow delete: if isValidId(userId) && isAdmin();
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
 
       // Contacts Vault Subcollection
       match /contacts/{contactId} {
@@ -305,6 +308,20 @@ service cloud.firestore {
           incoming().keys().hasOnly(['userId', 'uuid', 'userEmail', 'credentialId', 'type', 'rawId', 'createdAt']);
         allow update: if false;
         allow delete: if isValidId(credId) && isOwner(userId);
+      }
+
+      // FCM Push Tokens Subcollection (owner-only)
+      match /fcm_tokens/{tokenId} {
+        allow get, list: if isOwner(userId);
+        allow create, update: if isValidId(tokenId) &&
+          isOwner(userId) &&
+          incoming().userId == userId &&
+          incoming().token is string && incoming().token.size() >= 10 && incoming().token.size() <= 512 &&
+          incoming().platform == 'android' &&
+          isTimestampValid(incoming().updatedAt) &&
+          incoming().keys().hasAll(['userId', 'token', 'platform', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'token', 'platform', 'updatedAt']);
+        allow delete: if isValidId(tokenId) && isOwner(userId);
       }
     }
 

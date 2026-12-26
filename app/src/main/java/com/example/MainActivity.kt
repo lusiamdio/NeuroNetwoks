@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -61,6 +62,9 @@ import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.core.DeepLinkParser
+import com.example.core.DeepLinkTarget
+import com.example.core.NeuroMessagingService
 import com.example.core.configureAppCheck
 import com.example.data.model.Contact
 import com.example.data.repository.AuthRepository
@@ -96,29 +100,48 @@ import com.example.ui.viewmodel.NeuroViewModel
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
+import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.launch
 
 private data class DrawerRoute(val route: String, val label: String, val icon: ImageVector)
 
 class MainActivity : FragmentActivity() {
+    private var pendingDeepLink by mutableStateOf<DeepLinkTarget?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // STEP 1: Configure App Check with launch intent before any UI or Firebase operations
         configureAppCheck(this, intent)
+        NeuroMessagingService.ensureNotificationChannel(this)
+        pendingDeepLink = DeepLinkParser.parse(intent?.data)
+            ?: DeepLinkParser.parseRouteExtra(intent?.getStringExtra("route"))
         enableEdgeToEdge()
 
         setContent {
             NeuroNetWorksTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = ObsidianBg) {
-                    NeuroAppRoot()
+                    NeuroAppRoot(
+                        deepLink = pendingDeepLink,
+                        onDeepLinkConsumed = { pendingDeepLink = null }
+                    )
                 }
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingDeepLink = DeepLinkParser.parse(intent.data)
+            ?: DeepLinkParser.parseRouteExtra(intent.getStringExtra("route"))
+    }
 }
 
 @Composable
-private fun NeuroAppRoot() {
+private fun NeuroAppRoot(
+    deepLink: DeepLinkTarget? = null,
+    onDeepLinkConsumed: () -> Unit = {}
+) {
     var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
 
     DisposableEffect(Unit) {
@@ -132,13 +155,21 @@ private fun NeuroAppRoot() {
     } else {
         val uid = currentUser!!.uid
         key(uid) {
-            AuthenticatedShell(uid = uid)
+            AuthenticatedShell(
+                uid = uid,
+                deepLink = deepLink,
+                onDeepLinkConsumed = onDeepLinkConsumed
+            )
         }
     }
 }
 
 @Composable
-private fun AuthenticatedShell(uid: String) {
+private fun AuthenticatedShell(
+    uid: String,
+    deepLink: DeepLinkTarget? = null,
+    onDeepLinkConsumed: () -> Unit = {}
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
@@ -187,6 +218,35 @@ private fun AuthenticatedShell(uid: String) {
 
     LaunchedEffect(Unit) {
         viewModel.toast.collect { msg -> snackbarHostState.showSnackbar(msg) }
+    }
+
+    LaunchedEffect(uid) {
+        runCatching {
+            FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+                if (!token.isNullOrBlank()) viewModel.registerFcmToken(token)
+            }
+        }
+    }
+
+    LaunchedEffect(deepLink, profile) {
+        if (deepLink != null && profile != null) {
+            when (deepLink) {
+                is DeepLinkTarget.Card -> {
+                    currentRoute = if (deepLink.uuid.equals(profile?.uuid, ignoreCase = true)) {
+                        "card_view"
+                    } else {
+                        viewModel.emitToast("Opened card link (${deepLink.uuid.take(8)}…)")
+                        "vault"
+                    }
+                }
+                is DeepLinkTarget.Invite -> {
+                    viewModel.emitToast("Invite link verified (${deepLink.uuid.take(8)}…)")
+                    currentRoute = "dashboard"
+                }
+                is DeepLinkTarget.Route -> navigateTo(deepLink.route)
+            }
+            onDeepLinkConsumed()
+        }
     }
 
     val doSignOut: () -> Unit = {
@@ -402,11 +462,18 @@ private fun AuthenticatedShell(uid: String) {
                     )
                     "settings" -> SettingsScreen(
                         profile = activeProfile,
-                        onSaveProfile = { p, cb -> viewModel.saveProfile(p, cb) }
+                        onSaveProfile = { p, cb -> viewModel.saveProfile(p, cb) },
+                        onDeleteAccount = { cb ->
+                            viewModel.deleteAccount { res ->
+                                cb(res)
+                                if (res.isSuccess) doSignOut()
+                            }
+                        },
+                        onToast = { viewModel.emitToast(it) }
                     )
                     "pricing" -> PricingPlansScreen(
                         currentPlan = activeProfile.plan,
-                        onSelectPlan = { plan -> viewModel.saveProfile(activeProfile.copy(plan = plan)) }
+                        onToast = { viewModel.emitToast(it) }
                     )
                     "analytics" -> PersonalAnalyticsScreen(
                         profile = activeProfile,

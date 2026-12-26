@@ -49,6 +49,9 @@ interface NoteDao {
 
     @Query("DELETE FROM notes WHERE id = :id")
     suspend fun deleteById(id: String)
+
+    @Query("DELETE FROM notes WHERE userId = :uid")
+    suspend fun clearForUser(uid: String)
 }
 
 @Dao
@@ -61,6 +64,9 @@ interface NotificationDao {
 
     @Query("UPDATE notifications SET read = 1 WHERE userId = :uid")
     suspend fun markAllRead(uid: String)
+
+    @Query("DELETE FROM notifications WHERE userId = :uid")
+    suspend fun clearForUser(uid: String)
 }
 
 @Dao
@@ -70,4 +76,7 @@ interface CardCommentDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(items: List<CardCommentEntity>)
+
+    @Query("DELETE FROM card_comments WHERE userId = :uid")
+    suspend fun clearForUser(uid: String)
 }

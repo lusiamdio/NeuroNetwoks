@@ -49,10 +49,10 @@ function baseProfile(uid, overrides = {}) {
     themeColor: "#06B6D4",
     status: "Active",
     role: "individual",
-    plan: "Pro",
-    profileViews: 10,
-    cardSaves: 2,
-    aiCreditsUsed: 4,
+    plan: "Free",
+    profileViews: 0,
+    cardSaves: 0,
+    aiCreditsUsed: 0,
     createdAt: now,
     updatedAt: now,
     ...overrides,
@@ -101,6 +101,29 @@ test("User profile creation, update, and privilege escalation prevention", async
       updatedAt: new Date(Date.now() - 1000),
     })
   );
+  // Reject self-assigned paid plan on create
+  await assertFails(aliceDb.collection("users").doc("paid_user").set(baseProfile("paid_user", { plan: "Business" })));
+  // Reject non-zero counters on create
+  await assertFails(aliceDb.collection("users").doc("tamper_user").set(baseProfile("tamper_user", { profileViews: 999 })));
+  // Reject owner self-upgrading plan or tampering with counters
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      plan: "Business",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      profileViews: 500,
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      aiCreditsUsed: 5,
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
   // Reject future timestamp
   await assertFails(
     aliceDb.collection("users").doc(ALICE_UID).update({
@@ -108,6 +131,37 @@ test("User profile creation, update, and privilege escalation prevention", async
       updatedAt: new Date(Date.now() + 120000),
     })
   );
+
+  // Admin can update plan
+  const adminDb = testEnv.authenticatedContext(ADMIN_UID, { email: ADMIN_EMAIL, email_verified: true }).firestore();
+  await assertSucceeds(
+    adminDb.collection("users").doc(ALICE_UID).update({
+      plan: "Pro",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Owner can delete own profile (Play Store Account Deletion); other users cannot
+  const bobDb = testEnv.authenticatedContext(BOB_UID, { email: "bob@example.com", email_verified: true }).firestore();
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).delete());
+  await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).delete());
+});
+
+test("FCM tokens strict owner isolation", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const now = new Date(Date.now() - 1000);
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("fcm_tokens").doc("tok_1").set({
+      userId: ALICE_UID,
+      token: "fcm_valid_sample_token_123456",
+      platform: "android",
+      updatedAt: now,
+    })
+  );
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("fcm_tokens").doc("tok_1").get());
+  await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).collection("fcm_tokens").doc("tok_1").delete());
 });
 
 test("Contacts vault strict user isolation", async () => {

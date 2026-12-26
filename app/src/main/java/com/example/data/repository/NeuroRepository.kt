@@ -308,7 +308,7 @@ class NeuroRepository(
                 avatarUrl = photoUrl.orEmpty(),
                 status = "Active",
                 role = if (isBootstrapAdmin) "super_admin" else "individual",
-                plan = "Pro",
+                plan = if (isBootstrapAdmin) "Pro" else "Free",
                 profileViews = 0,
                 cardSaves = 0,
                 aiCreditsUsed = 0
@@ -378,10 +378,6 @@ class NeuroRepository(
                 "industry" to safe.industry.take(120),
                 "avatarUrl" to safe.avatarUrl.take(1000),
                 "bannerUrl" to safe.bannerUrl.take(1000),
-                "plan" to safe.plan,
-                "profileViews" to safe.profileViews,
-                "cardSaves" to safe.cardSaves,
-                "aiCreditsUsed" to safe.aiCreditsUsed,
                 "updatedAt" to FieldValue.serverTimestamp()
             )
             db.collection("users").document(uid).update(updates).await()
@@ -394,19 +390,75 @@ class NeuroRepository(
         }
     }
 
-    suspend fun incrementAiCredits(currentCredits: Int): Result<Unit> {
+    suspend fun saveFcmToken(token: String): Result<Unit> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
-        val path = "users/$uid"
+        val safeToken = token.trim()
+        if (safeToken.length < 10 || safeToken.length > 512) {
+            return Result.failure(IllegalArgumentException("Invalid push token."))
+        }
+        val docId = ensureUUID(safeToken)
+        val path = "users/$uid/fcm_tokens/$docId"
         return try {
-            db.collection("users").document(uid)
-                .update(mapOf("aiCreditsUsed" to currentCredits + 1, "updatedAt" to FieldValue.serverTimestamp()))
-                .await()
+            val payload = mapOf(
+                "userId" to uid,
+                "token" to safeToken,
+                "platform" to "android",
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            db.collection("users").document(uid).collection("fcm_tokens").document(docId).set(payload).await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.UPDATE, path)
+            handleFirestoreError(e, OperationType.WRITE, path)
             Result.failure(e)
+        }
+    }
+
+    suspend fun clearLocalUserCache(uid: String) {
+        localDb.contactDao().clearForUser(uid)
+        localDb.noteDao().clearForUser(uid)
+        localDb.notificationDao().clearForUser(uid)
+        localDb.cardCommentDao().clearForUser(uid)
+        localDb.profileDao().deleteByUser(uid)
+    }
+
+    suspend fun deleteAccountData(): Result<Unit> {
+        val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
+        return try {
+            val subcollections = listOf("contacts", "notes", "notifications", "biometric_credentials", "fcm_tokens")
+            for (col in subcollections) {
+                val snap = db.collection("users").document(uid).collection(col).get().await()
+                for (doc in snap.documents) {
+                    doc.reference.delete().await()
+                }
+            }
+            val comments = db.collection("card_comments").whereEqualTo("userId", uid).get().await()
+            for (doc in comments.documents) {
+                doc.reference.delete().await()
+            }
+            runCatching { db.collection("proximity_sessions").document(uid).delete().await() }
+            db.collection("users").document(uid).delete().await()
+            clearLocalUserCache(uid)
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, "users/$uid")
+            Result.failure(e)
+        }
+    }
+
+    suspend fun incrementAiCredits(currentCredits: Int): Result<Unit> {
+        // Usage counters are server/admin-managed in Firestore rules to prevent client tampering.
+        val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
+        return Result.success(Unit).also {
+            runCatching {
+                val current = localDb.profileDao().observeProfile(uid)
+                if (currentCredits < 0) return@runCatching
+                // Kept non-blocking until backend metering updates users/{uid}.aiCreditsUsed.
+                current
+            }
         }
     }
 

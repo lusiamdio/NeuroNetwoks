@@ -18,9 +18,13 @@ import com.example.data.model.ProximitySession
 import com.example.data.model.UserProfile
 import com.example.data.repository.NeuroRepository
 import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -334,6 +338,41 @@ class NeuroViewModel(
         viewModelScope.launch {
             repository.publishProximitySession(p, active)
             emitToast(if (active) "Proximity broadcast active" else "Proximity broadcast paused")
+        }
+    }
+
+    fun registerFcmToken(token: String) {
+        viewModelScope.launch {
+            repository.saveFcmToken(token)
+        }
+    }
+
+    fun deleteAccount(onComplete: (Result<Unit>) -> Unit) {
+        viewModelScope.launch {
+            withContext(NonCancellable) {
+                val dataRes = repository.deleteAccountData()
+                if (dataRes.isFailure) {
+                    onComplete(dataRes)
+                    return@withContext
+                }
+                val user = Firebase.auth.currentUser
+                if (user == null) {
+                    onComplete(Result.success(Unit))
+                    return@withContext
+                }
+                try {
+                    user.delete().await()
+                    onComplete(Result.success(Unit))
+                } catch (_: FirebaseAuthRecentLoginRequiredException) {
+                    onComplete(
+                        Result.failure(
+                            IllegalStateException("Data deleted. Please sign out and sign back in to finish deleting your Google login.")
+                        )
+                    )
+                } catch (e: Exception) {
+                    onComplete(Result.failure(e))
+                }
+            }
         }
     }
 
