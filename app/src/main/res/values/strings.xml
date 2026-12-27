@@ -1,3 +1,128 @@
 <resources>
     <string name="app_name">Neuro NetWorks</string>
+
+    <!-- Navigation & Shell -->
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_vault">Vault</string>
+    <string name="nav_scanner">Card Scanner</string>
+    <string name="nav_ai_studio">AI Studio</string>
+    <string name="nav_ai_networking">AI Networking</string>
+    <string name="nav_alerts">Proximity Alerts</string>
+    <string name="nav_my_cards">My Cards</string>
+    <string name="nav_analytics">Analytics</string>
+    <string name="nav_pricing">Plans &amp; Pricing</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_admin">Admin Console</string>
+    <string name="offline_cache">Offline (Local Cache)</string>
+    <string name="alerts_broadcasts">ALERTS &amp; BROADCASTS</string>
+    <string name="mark_all_read">Mark all read</string>
+    <string name="no_unread_alerts">All clear. No unread alerts.</string>
+    <string name="edit_profile">Edit Profile</string>
+    <string name="edit_cards">Edit Cards</string>
+    <string name="sign_out">Sign Out</string>
+
+    <!-- Auth -->
+    <string name="auth_title">Executive Identity</string>
+    <string name="auth_subtitle">Digital cards, biometric contact vault, and Gemini AI networking hub.</string>
+    <string name="auth_zero_trust">ZERO-TRUST ENCRYPTED ACCESS</string>
+    <string name="auth_continue_google">Continue with Google</string>
+    <string name="auth_verifying">Verifying...</string>
+    <string name="auth_drag_globe">Drag globe to inspect neural mesh nodes</string>
+    <string name="auth_email_notice">Google Sign-In and Email/Password accounts are supported.</string>
+    <string name="auth_tab_sign_in">Sign In</string>
+    <string name="auth_tab_sign_up">Create Account</string>
+    <string name="auth_full_name">Full Name</string>
+    <string name="auth_email">Email Address</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_forgot_password">Forgot password?</string>
+    <string name="auth_or">OR</string>
+    <string name="auth_reset_sent">Password reset email sent. Check your inbox.</string>
+    <string name="auth_err_email">Please enter a valid email address.</string>
+    <string name="auth_err_password">Password must be at least 8 characters.</string>
+    <string name="auth_err_name">Please enter your full name.</string>
+    <string name="auth_show_password">Show password</string>
+    <string name="auth_hide_password">Hide password</string>
+
+    <!-- Dashboard -->
+    <string name="dash_my_profile">My Profile</string>
+    <string name="dash_copy_link">Copy Link</string>
+    <string name="dash_card_url">Card URL</string>
+    <string name="dash_show_qr">Show QR</string>
+    <string name="dash_instant_scan">Instant scan</string>
+    <string name="dash_share_app">Share App</string>
+    <string name="dash_multi_channel">Multi-channel</string>
+    <string name="dash_proximity">Proximity</string>
+    <string name="dash_proximity_radar">PROXIMITY RADAR</string>
+    <string name="dash_open">OPEN</string>
+    <string name="dash_performance">30-DAY PERFORMANCE</string>
+    <string name="dash_pdf">PDF</string>
+
+    <!-- Vault & LinkedIn Intel -->
+    <string name="vault_gate_title">Smart Contact Vault</string>
+    <string name="vault_gate_desc">Biometric verification is required to decrypt your executive relationships and AI notes.</string>
+    <string name="vault_verify_bio">Verify Biometrics</string>
+    <string name="vault_unlock_fallback">Unlock Vault (No Hardware Enrolled)</string>
+    <string name="vault_title">Smart Vault</string>
+    <string name="vault_encrypted_count">%1$d ENCRYPTED CONTACTS</string>
+    <string name="vault_tab_contacts">Contacts</string>
+    <string name="vault_tab_linkedin">LinkedIn Intel</string>
+    <string name="vault_search_hint">Search name, company, tag, industry...</string>
+    <string name="vault_empty_title">Your Vault is empty</string>
+    <string name="vault_empty_desc">Scan a physical card with Gemini OCR, run LinkedIn Intel, or add a contact manually.</string>
+    <string name="vault_scan_card">Scan Card</string>
+    <string name="vault_add_manual">Add Manually</string>
+    <string name="vault_generate_outreach">Generate AI Outreach</string>
+    <string name="vault_copy_outreach">Copy Outreach</string>
+    <string name="vault_calendar">Calendar</string>
+    <string name="vault_call">Call</string>
+
+    <string name="linkedin_title">LinkedIn Prospect Intel</string>
+    <string name="linkedin_subtitle">PUBLIC WEB RESEARCH &amp; ICEBREAKER ADVISOR</string>
+    <string name="linkedin_url_label">LinkedIn Profile URL</string>
+    <string name="linkedin_url_placeholder">https://www.linkedin.com/in/prospect-name</string>
+    <string name="linkedin_context_label">Meeting Context (Optional)</string>
+    <string name="linkedin_context_placeholder">e.g. Web Summit, Series A AI partnership, referral...</string>
+    <string name="linkedin_analyze_btn">Analyze Public Profile</string>
+    <string name="linkedin_analyzing">Searching recent public signals...</string>
+    <string name="linkedin_invalid_url">Please paste a valid public LinkedIn profile URL (https://linkedin.com/in/… or /company/…).</string>
+    <string name="linkedin_highlights">RECENT PUBLIC INFORMATION</string>
+    <string name="linkedin_common_ground">CONVERSATION ANGLES</string>
+    <string name="linkedin_icebreakers">ICEBREAKER ADVICE</string>
+    <string name="linkedin_followup">SUGGESTED FIRST MESSAGE</string>
+    <string name="linkedin_sources">PUBLIC SOURCES</string>
+    <string name="linkedin_save_contact">Save Prospect to Vault</string>
+    <string name="linkedin_open_profile">Open LinkedIn</string>
+    <string name="linkedin_copy_msg">Copy Message</string>
+    <string name="linkedin_disclaimer">Uses publicly indexed web information via Gemini Search grounding. Private LinkedIn data behind login is never accessed.</string>
+
+    <!-- AI Studio -->
+    <string name="studio_title">AI Design Studio</string>
+    <string name="studio_subtitle">GEMINI NEURAL WORKBENCH</string>
+    <string name="studio_tab_labs">AI Labs</string>
+    <string name="studio_tab_builder">Card Builder</string>
+    <string name="studio_tab_concepts">Concepts</string>
+
+    <!-- Settings & Legal -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_subtitle">PERSONAL &amp; CONTACT IDENTITY</string>
+    <string name="settings_language">LANGUAGE</string>
+    <string name="settings_language_desc">Choose your preferred display language</string>
+    <string name="settings_personal_info">PERSONAL INFORMATION</string>
+    <string name="settings_contact_details">CONTACT DETAILS</string>
+    <string name="settings_save_changes">Save Changes</string>
+    <string name="settings_legal">LEGAL &amp; PRIVACY</string>
+    <string name="settings_privacy_policy">Privacy Policy</string>
+    <string name="settings_privacy_desc">Data handling, AI processing &amp; deletion rights</string>
+    <string name="settings_terms">Terms of Service</string>
+    <string name="settings_terms_desc">Billing, usage guidelines &amp; account rules</string>
+    <string name="settings_danger_zone">DANGER ZONE</string>
+    <string name="settings_delete_desc">Permanently delete your account, vault contacts, notes, and local device cache.</string>
+    <string name="settings_delete_account">Delete Account</string>
+
+    <!-- Pricing -->
+    <string name="pricing_title">Plans &amp; Pricing</string>
+    <string name="pricing_subtitle">SCALE YOUR EXECUTIVE NETWORK</string>
+    <string name="pricing_active">Active Plan</string>
+    <string name="pricing_included">Included</string>
+    <string name="pricing_upgrade">Upgrade to %1$s</string>
 </resources>

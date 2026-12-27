@@ -2,10 +2,14 @@ package com.example
 
 import android.content.Context
 import android.net.Uri
+import androidx.fragment.app.FragmentActivity
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.example.core.AppLanguage
 import com.example.core.DeepLinkParser
 import com.example.core.DeepLinkTarget
+import com.example.core.LocaleManager
+import com.example.core.findFragmentActivity
 import com.example.data.local.ContactEntity
 import com.example.data.local.NeuroDatabase
 import com.example.data.local.ProfileEntity
@@ -15,9 +19,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -72,5 +78,22 @@ class ExampleRobolectricTest {
         } finally {
             db.close()
         }
+    }
+
+    @Test
+    fun `locale wrapper switches EN PT FR strings while preserving FragmentActivity`() {
+        val controller = Robolectric.buildActivity(FragmentActivity::class.java).setup()
+        val activity = controller.get()
+
+        val enCtx = LocaleManager.wrapContextPreservingActivity(activity, AppLanguage.ENGLISH)
+        val ptCtx = LocaleManager.wrapContextPreservingActivity(activity, AppLanguage.PORTUGUESE)
+        val frCtx = LocaleManager.wrapContextPreservingActivity(activity, AppLanguage.FRENCH)
+
+        assertEquals("Settings", enCtx.getString(R.string.nav_settings))
+        assertEquals("Definições", ptCtx.getString(R.string.nav_settings))
+        assertEquals("Paramètres", frCtx.getString(R.string.nav_settings))
+
+        assertSame(activity, ptCtx.findFragmentActivity())
+        assertSame(activity, frCtx.findFragmentActivity())
     }
 }

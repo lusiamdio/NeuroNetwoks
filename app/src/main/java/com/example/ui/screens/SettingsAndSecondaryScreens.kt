@@ -55,12 +55,16 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
+import com.example.core.AppLanguage
 import com.example.core.StripeCheckoutClient
 import com.example.core.StripeConfig
 import com.example.data.model.UserProfile
+import com.example.ui.components.LanguageSelectorRow
 import com.example.ui.theme.AmberAccent
 import com.example.ui.theme.BorderWhiteSubtle
 import com.example.ui.theme.BrightCyan
@@ -80,6 +84,8 @@ private const val TERMS_URL = "https://neuronetworks.app/terms"
 @Composable
 fun SettingsScreen(
     profile: UserProfile,
+    currentLanguage: AppLanguage = AppLanguage.ENGLISH,
+    onSelectLanguage: (AppLanguage) -> Unit = {},
     onSaveProfile: (UserProfile, (Boolean) -> Unit) -> Unit,
     onDeleteAccount: ((Result<Unit>) -> Unit) -> Unit,
     onToast: (String) -> Unit
@@ -196,13 +202,26 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                Text("Settings", style = MaterialTheme.typography.displaySmall, color = Color.White)
-                Text("PERSONAL & CONTACT IDENTITY", style = MaterialTheme.typography.labelMedium, color = BrightCyan)
+                Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.displaySmall, color = Color.White)
+                Text(stringResource(R.string.settings_subtitle), style = MaterialTheme.typography.labelMedium, color = BrightCyan)
+            }
+            item {
+                Surface(color = SurfaceElevated, shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.3f))) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(stringResource(R.string.settings_language), style = MaterialTheme.typography.labelMedium, color = BrightCyan)
+                        Text(stringResource(R.string.settings_language_desc), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                        LanguageSelectorRow(
+                            selected = currentLanguage,
+                            onSelect = onSelectLanguage,
+                            showNativeNames = true
+                        )
+                    }
+                }
             }
             item {
                 Surface(color = SurfaceElevated, shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, BorderWhiteSubtle)) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("PERSONAL INFORMATION", style = MaterialTheme.typography.labelMedium, color = TextMuted)
+                        Text(stringResource(R.string.settings_personal_info), style = MaterialTheme.typography.labelMedium, color = TextMuted)
                         OutlinedTextField(value = fullName, onValueChange = { fullName = it }, label = { Text("Full Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                         OutlinedTextField(value = jobTitle, onValueChange = { jobTitle = it }, label = { Text("Job Title") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                         OutlinedTextField(value = company, onValueChange = { company = it }, label = { Text("Company") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -212,7 +231,7 @@ fun SettingsScreen(
             item {
                 Surface(color = SurfaceElevated, shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, BorderWhiteSubtle)) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("CONTACT DETAILS", style = MaterialTheme.typography.labelMedium, color = TextMuted)
+                        Text(stringResource(R.string.settings_contact_details), style = MaterialTheme.typography.labelMedium, color = TextMuted)
                         OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                         OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("Phone") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                         OutlinedTextField(value = website, onValueChange = { website = it }, label = { Text("Website") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -244,13 +263,13 @@ fun SettingsScreen(
                     if (saving) CircularProgressIndicator(Modifier.size(18.dp), color = Color.Black, strokeWidth = 2.dp)
                     else Icon(Icons.Filled.Save, null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Save Changes", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.settings_save_changes), fontWeight = FontWeight.Bold)
                 }
             }
             item {
                 Surface(color = SurfaceElevated, shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, BorderWhiteSubtle)) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("LEGAL & PRIVACY", style = MaterialTheme.typography.labelMedium, color = TextMuted)
+                        Text(stringResource(R.string.settings_legal), style = MaterialTheme.typography.labelMedium, color = TextMuted)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -262,10 +281,10 @@ fun SettingsScreen(
                         ) {
                             Icon(Icons.Filled.PrivacyTip, contentDescription = null, tint = BrightCyan)
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Privacy Policy", color = Color.White, style = MaterialTheme.typography.titleSmall)
-                                Text("Data handling, AI processing & deletion rights", color = TextMuted, style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.settings_privacy_policy), color = Color.White, style = MaterialTheme.typography.titleSmall)
+                                Text(stringResource(R.string.settings_privacy_desc), color = TextMuted, style = MaterialTheme.typography.bodySmall)
                             }
-                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "Open Privacy Policy", tint = TextMuted, modifier = Modifier.size(18.dp))
+                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.settings_privacy_policy), tint = TextMuted, modifier = Modifier.size(18.dp))
                         }
                         HorizontalDivider(color = BorderWhiteSubtle)
                         Row(
@@ -279,10 +298,10 @@ fun SettingsScreen(
                         ) {
                             Icon(Icons.Filled.Description, contentDescription = null, tint = BrightCyan)
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Terms of Service", color = Color.White, style = MaterialTheme.typography.titleSmall)
-                                Text("Billing, usage guidelines & account rules", color = TextMuted, style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.settings_terms), color = Color.White, style = MaterialTheme.typography.titleSmall)
+                                Text(stringResource(R.string.settings_terms_desc), color = TextMuted, style = MaterialTheme.typography.bodySmall)
                             }
-                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "Open Terms of Service", tint = TextMuted, modifier = Modifier.size(18.dp))
+                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.settings_terms), tint = TextMuted, modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -294,9 +313,9 @@ fun SettingsScreen(
                     border = BorderStroke(1.dp, RedAccent.copy(alpha = 0.35f))
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("DANGER ZONE", style = MaterialTheme.typography.labelMedium, color = RedAccent)
+                        Text(stringResource(R.string.settings_danger_zone), style = MaterialTheme.typography.labelMedium, color = RedAccent)
                         Text(
-                            "Permanently delete your account, vault contacts, notes, and local device cache.",
+                            stringResource(R.string.settings_delete_desc),
                             color = TextSecondary,
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -307,7 +326,7 @@ fun SettingsScreen(
                         ) {
                             Icon(Icons.Filled.DeleteForever, contentDescription = null, tint = RedAccent, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Delete Account", color = RedAccent, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.settings_delete_account), color = RedAccent, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -372,8 +391,8 @@ fun PricingPlansScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Text("Plans & Pricing", style = MaterialTheme.typography.displaySmall, color = Color.White)
-            Text("SCALE YOUR EXECUTIVE NETWORK", style = MaterialTheme.typography.labelMedium, color = GoldAccent)
+            Text(stringResource(R.string.pricing_title), style = MaterialTheme.typography.displaySmall, color = Color.White)
+            Text(stringResource(R.string.pricing_subtitle), style = MaterialTheme.typography.labelMedium, color = GoldAccent)
             Spacer(modifier = Modifier.height(10.dp))
             val statusColor = when {
                 StripeConfig.isReadyForCheckout -> EmeraldAccent
@@ -467,9 +486,9 @@ fun PricingPlansScreen(
                             } else {
                                 Text(
                                     text = when {
-                                        isCurrent -> "Active Plan"
-                                        isFree -> "Included"
-                                        else -> "Upgrade to $name"
+                                        isCurrent -> stringResource(R.string.pricing_active)
+                                        isFree -> stringResource(R.string.pricing_included)
+                                        else -> stringResource(R.string.pricing_upgrade, name)
                                     },
                                     fontWeight = FontWeight.Bold
                                 )

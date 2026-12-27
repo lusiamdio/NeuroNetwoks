@@ -571,6 +571,19 @@ class NeuroRepository(
         val uuid = ensureUUID(credentialId)
         val path = "users/$uid/biometric_credentials/$uuid"
         return try {
+            val docRef = db.collection("users").document(uid).collection("biometric_credentials").document(uuid)
+            val existing = try {
+                docRef.get().await()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            // Biometric credentials are immutable (`allow update: if false` in firestore.rules).
+            // Skip writing when the deterministic credential document is already registered.
+            if (existing?.exists() == true) {
+                return Result.success(Unit)
+            }
             val payload = mapOf(
                 "userId" to uid,
                 "uuid" to uuid,
@@ -580,7 +593,7 @@ class NeuroRepository(
                 "rawId" to uuid,
                 "createdAt" to FieldValue.serverTimestamp()
             )
-            db.collection("users").document(uid).collection("biometric_credentials").document(uuid).set(payload).await()
+            docRef.set(payload).await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e

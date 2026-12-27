@@ -44,6 +44,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -56,14 +57,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.core.AppLanguage
 import com.example.core.DeepLinkParser
 import com.example.core.DeepLinkTarget
+import com.example.core.LocaleManager
 import com.example.core.NeuroMessagingService
 import com.example.core.configureAppCheck
 import com.example.data.model.Contact
@@ -103,7 +108,7 @@ import com.google.firebase.auth.auth
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.launch
 
-private data class DrawerRoute(val route: String, val label: String, val icon: ImageVector)
+private data class DrawerRoute(val route: String, val labelRes: Int, val icon: ImageVector)
 
 class MainActivity : FragmentActivity() {
     private var pendingDeepLink by mutableStateOf<DeepLinkTarget?>(null)
@@ -142,6 +147,23 @@ private fun NeuroAppRoot(
     deepLink: DeepLinkTarget? = null,
     onDeepLinkConsumed: () -> Unit = {}
 ) {
+    val baseContext = LocalContext.current
+    val baseConfig = LocalConfiguration.current
+    val scope = rememberCoroutineScope()
+    val currentLanguage by remember(baseContext) {
+        LocaleManager.observeLanguage(baseContext)
+    }.collectAsState(initial = AppLanguage.systemDefault())
+
+    val localizedContext = remember(baseContext, currentLanguage) {
+        LocaleManager.wrapContextPreservingActivity(baseContext, currentLanguage)
+    }
+    val localizedConfig = remember(baseConfig, currentLanguage) {
+        LocaleManager.localizedConfig(baseConfig, currentLanguage)
+    }
+    val onSelectLanguage: (AppLanguage) -> Unit = { lang ->
+        scope.launch { LocaleManager.setLanguage(baseContext, lang) }
+    }
+
     var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
 
     DisposableEffect(Unit) {
@@ -150,16 +172,27 @@ private fun NeuroAppRoot(
         onDispose { Firebase.auth.removeAuthStateListener(listener) }
     }
 
-    if (currentUser == null) {
-        AuthScreen(onAuthSuccess = { currentUser = Firebase.auth.currentUser })
-    } else {
-        val uid = currentUser!!.uid
-        key(uid) {
-            AuthenticatedShell(
-                uid = uid,
-                deepLink = deepLink,
-                onDeepLinkConsumed = onDeepLinkConsumed
+    CompositionLocalProvider(
+        LocalContext provides localizedContext,
+        LocalConfiguration provides localizedConfig
+    ) {
+        if (currentUser == null) {
+            AuthScreen(
+                currentLanguage = currentLanguage,
+                onSelectLanguage = onSelectLanguage,
+                onAuthSuccess = { currentUser = Firebase.auth.currentUser }
             )
+        } else {
+            val uid = currentUser!!.uid
+            key(uid) {
+                AuthenticatedShell(
+                    uid = uid,
+                    currentLanguage = currentLanguage,
+                    onSelectLanguage = onSelectLanguage,
+                    deepLink = deepLink,
+                    onDeepLinkConsumed = onDeepLinkConsumed
+                )
+            }
         }
     }
 }
@@ -167,6 +200,8 @@ private fun NeuroAppRoot(
 @Composable
 private fun AuthenticatedShell(
     uid: String,
+    currentLanguage: AppLanguage,
+    onSelectLanguage: (AppLanguage) -> Unit,
     deepLink: DeepLinkTarget? = null,
     onDeepLinkConsumed: () -> Unit = {}
 ) {
@@ -296,16 +331,16 @@ private fun AuthenticatedShell(
 
     val primaryRoutes = remember {
         listOf(
-            DrawerRoute("dashboard", "Dashboard", Icons.Filled.Dashboard),
-            DrawerRoute("vault", "Vault", Icons.Filled.Lock),
-            DrawerRoute("scanner", "Card Scanner", Icons.Filled.DocumentScanner),
-            DrawerRoute("ai_studio", "AI Studio", Icons.Filled.Psychology),
-            DrawerRoute("ai_networking", "AI Networking", Icons.Filled.AutoAwesome),
-            DrawerRoute("alerts", "Proximity Alerts", Icons.Filled.Radar),
-            DrawerRoute("my_cards", "My Cards", Icons.Filled.CreditCard),
-            DrawerRoute("analytics", "Analytics", Icons.Filled.BarChart),
-            DrawerRoute("pricing", "Plans & Pricing", Icons.Filled.WorkspacePremium),
-            DrawerRoute("settings", "Settings", Icons.Filled.Settings)
+            DrawerRoute("dashboard", R.string.nav_dashboard, Icons.Filled.Dashboard),
+            DrawerRoute("vault", R.string.nav_vault, Icons.Filled.Lock),
+            DrawerRoute("scanner", R.string.nav_scanner, Icons.Filled.DocumentScanner),
+            DrawerRoute("ai_studio", R.string.nav_ai_studio, Icons.Filled.Psychology),
+            DrawerRoute("ai_networking", R.string.nav_ai_networking, Icons.Filled.AutoAwesome),
+            DrawerRoute("alerts", R.string.nav_alerts, Icons.Filled.Radar),
+            DrawerRoute("my_cards", R.string.nav_my_cards, Icons.Filled.CreditCard),
+            DrawerRoute("analytics", R.string.nav_analytics, Icons.Filled.BarChart),
+            DrawerRoute("pricing", R.string.nav_pricing, Icons.Filled.WorkspacePremium),
+            DrawerRoute("settings", R.string.nav_settings, Icons.Filled.Settings)
         )
     }
 
@@ -329,7 +364,7 @@ private fun AuthenticatedShell(
                         val item = primaryRoutes[idx]
                         NavigationDrawerItem(
                             icon = { Icon(item.icon, null) },
-                            label = { Text(item.label) },
+                            label = { Text(stringResource(item.labelRes)) },
                             selected = currentRoute == item.route,
                             onClick = {
                                 navigateTo(item.route)
@@ -350,7 +385,7 @@ private fun AuthenticatedShell(
                             HorizontalDivider(color = BorderWhiteSubtle, modifier = Modifier.padding(vertical = 6.dp))
                             NavigationDrawerItem(
                                 icon = { Icon(Icons.Filled.AdminPanelSettings, null, tint = AmberAccent) },
-                                label = { Text("Admin Console", color = AmberAccent) },
+                                label = { Text(stringResource(R.string.nav_admin), color = AmberAccent) },
                                 selected = currentRoute == "admin",
                                 onClick = {
                                     currentRoute = "admin"
@@ -414,6 +449,7 @@ private fun AuthenticatedShell(
                         contacts = contacts,
                         vaultUnlocked = vaultUnlocked,
                         aiViewModel = aiViewModel,
+                        languageName = currentLanguage.nativeName,
                         onUnlock = { viewModel.unlockVault(it) },
                         onLock = { viewModel.lockVault() },
                         onSaveContact = { viewModel.saveContact(it) },
@@ -423,6 +459,7 @@ private fun AuthenticatedShell(
                             currentRoute = "voice_call"
                         },
                         onNavigateScanner = { currentRoute = "scanner" },
+                        onCreditUsed = { viewModel.recordAiCreditUsage() },
                         onToast = { viewModel.emitToast(it) }
                     )
                     "scanner" -> ScannerScreen(
@@ -462,6 +499,8 @@ private fun AuthenticatedShell(
                     )
                     "settings" -> SettingsScreen(
                         profile = activeProfile,
+                        currentLanguage = currentLanguage,
+                        onSelectLanguage = onSelectLanguage,
                         onSaveProfile = { p, cb -> viewModel.saveProfile(p, cb) },
                         onDeleteAccount = { cb ->
                             viewModel.deleteAccount { res ->

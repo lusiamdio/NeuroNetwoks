@@ -1,0 +1,128 @@
+<resources>
+    <string name="app_name">Neuro NetWorks</string>
+
+    <!-- Navigation & Shell -->
+    <string name="nav_dashboard">Painel</string>
+    <string name="nav_vault">Cofre</string>
+    <string name="nav_scanner">Scanner de Cartões</string>
+    <string name="nav_ai_studio">AI Studio</string>
+    <string name="nav_ai_networking">Networking IA</string>
+    <string name="nav_alerts">Alertas de Proximidade</string>
+    <string name="nav_my_cards">Meus Cartões</string>
+    <string name="nav_analytics">Análises</string>
+    <string name="nav_pricing">Planos e Preços</string>
+    <string name="nav_settings">Definições</string>
+    <string name="nav_admin">Consola Admin</string>
+    <string name="offline_cache">Offline (Cache Local)</string>
+    <string name="alerts_broadcasts">ALERTAS E AVISOS</string>
+    <string name="mark_all_read">Marcar todos como lidos</string>
+    <string name="no_unread_alerts">Tudo limpo. Sem alertas por ler.</string>
+    <string name="edit_profile">Editar Perfil</string>
+    <string name="edit_cards">Editar Cartões</string>
+    <string name="sign_out">Terminar Sessão</string>
+
+    <!-- Auth -->
+    <string name="auth_title">Identidade Executiva</string>
+    <string name="auth_subtitle">Cartões digitais, cofre biométrico de contactos e centro de networking IA Gemini.</string>
+    <string name="auth_zero_trust">ACESSO ENCRIPTADO ZERO-TRUST</string>
+    <string name="auth_continue_google">Continuar com Google</string>
+    <string name="auth_verifying">A verificar...</string>
+    <string name="auth_drag_globe">Arraste o globo para explorar os nós neurais</string>
+    <string name="auth_email_notice">Login com Google e contas Email/Palavra-passe estão disponíveis.</string>
+    <string name="auth_tab_sign_in">Entrar</string>
+    <string name="auth_tab_sign_up">Criar Conta</string>
+    <string name="auth_full_name">Nome Completo</string>
+    <string name="auth_email">Endereço de Email</string>
+    <string name="auth_password">Palavra-passe</string>
+    <string name="auth_forgot_password">Esqueceu a palavra-passe?</string>
+    <string name="auth_or">OU</string>
+    <string name="auth_reset_sent">Email de recuperação enviado. Verifique a sua caixa de entrada.</string>
+    <string name="auth_err_email">Introduza um endereço de email válido.</string>
+    <string name="auth_err_password">A palavra-passe deve ter pelo menos 8 caracteres.</string>
+    <string name="auth_err_name">Introduza o seu nome completo.</string>
+    <string name="auth_show_password">Mostrar palavra-passe</string>
+    <string name="auth_hide_password">Ocultar palavra-passe</string>
+
+    <!-- Dashboard -->
+    <string name="dash_my_profile">O Meu Perfil</string>
+    <string name="dash_copy_link">Copiar Link</string>
+    <string name="dash_card_url">URL do Cartão</string>
+    <string name="dash_show_qr">Mostrar QR</string>
+    <string name="dash_instant_scan">Leitura rápida</string>
+    <string name="dash_share_app">Partilhar App</string>
+    <string name="dash_multi_channel">Multicanal</string>
+    <string name="dash_proximity">Proximidade</string>
+    <string name="dash_proximity_radar">RADAR DE PROXIMIDADE</string>
+    <string name="dash_open">ABRIR</string>
+    <string name="dash_performance">DESEMPENHO 30 DIAS</string>
+    <string name="dash_pdf">PDF</string>
+
+    <!-- Vault & LinkedIn Intel -->
+    <string name="vault_gate_title">Cofre Inteligente</string>
+    <string name="vault_gate_desc">É necessária verificação biométrica para desencriptar os seus contactos executivos e notas de IA.</string>
+    <string name="vault_verify_bio">Verificar Biometria</string>
+    <string name="vault_unlock_fallback">Desbloquear Cofre (Sem Biometria)</string>
+    <string name="vault_title">Cofre Inteligente</string>
+    <string name="vault_encrypted_count">%1$d CONTACTOS ENCRIPTADOS</string>
+    <string name="vault_tab_contacts">Contactos</string>
+    <string name="vault_tab_linkedin">LinkedIn Intel</string>
+    <string name="vault_search_hint">Pesquisar nome, empresa, tag, setor...</string>
+    <string name="vault_empty_title">O seu Cofre está vazio</string>
+    <string name="vault_empty_desc">Digitalize um cartão físico com Gemini OCR, use o LinkedIn Intel ou adicione um contacto manualmente.</string>
+    <string name="vault_scan_card">Digitalizar Cartão</string>
+    <string name="vault_add_manual">Adicionar Manualmente</string>
+    <string name="vault_generate_outreach">Gerar Mensagem IA</string>
+    <string name="vault_copy_outreach">Copiar Mensagem</string>
+    <string name="vault_calendar">Calendário</string>
+    <string name="vault_call">Ligar</string>
+
+    <string name="linkedin_title">Inteligência LinkedIn</string>
+    <string name="linkedin_subtitle">PESQUISA PÚBLICA E QUEBRA-GELOS</string>
+    <string name="linkedin_url_label">URL do Perfil LinkedIn</string>
+    <string name="linkedin_url_placeholder">https://www.linkedin.com/in/nome-do-contacto</string>
+    <string name="linkedin_context_label">Contexto do Encontro (Opcional)</string>
+    <string name="linkedin_context_placeholder">ex: Web Summit, parceria IA, referência...</string>
+    <string name="linkedin_analyze_btn">Analisar Perfil Público</string>
+    <string name="linkedin_analyzing">A pesquisar sinais públicos recentes...</string>
+    <string name="linkedin_invalid_url">Cole um URL público válido do LinkedIn (https://linkedin.com/in/… ou /company/…).</string>
+    <string name="linkedin_highlights">INFORMAÇÃO PÚBLICA RECENTE</string>
+    <string name="linkedin_common_ground">TEMAS DE CONVERSA</string>
+    <string name="linkedin_icebreakers">DICAS DE QUEBRA-GELO</string>
+    <string name="linkedin_followup">PRIMEIRA MENSAGEM SUGERIDA</string>
+    <string name="linkedin_sources">FONTES PÚBLICAS</string>
+    <string name="linkedin_save_contact">Guardar no Cofre</string>
+    <string name="linkedin_open_profile">Abrir LinkedIn</string>
+    <string name="linkedin_copy_msg">Copiar Mensagem</string>
+    <string name="linkedin_disclaimer">Usa apenas informação pública indexada via pesquisa Gemini. Dados privados do LinkedIn nunca são acedidos.</string>
+
+    <!-- AI Studio -->
+    <string name="studio_title">AI Design Studio</string>
+    <string name="studio_subtitle">BANCADA NEURAL GEMINI</string>
+    <string name="studio_tab_labs">AI Labs</string>
+    <string name="studio_tab_builder">Editor de Cartão</string>
+    <string name="studio_tab_concepts">Conceitos</string>
+
+    <!-- Settings & Legal -->
+    <string name="settings_title">Definições</string>
+    <string name="settings_subtitle">IDENTIDADE PESSOAL E CONTACTOS</string>
+    <string name="settings_language">IDIOMA</string>
+    <string name="settings_language_desc">Escolha o idioma de apresentação da aplicação</string>
+    <string name="settings_personal_info">INFORMAÇÃO PESSOAL</string>
+    <string name="settings_contact_details">DETALHES DE CONTACTO</string>
+    <string name="settings_save_changes">Guardar Alterações</string>
+    <string name="settings_legal">LEGAL E PRIVACIDADE</string>
+    <string name="settings_privacy_policy">Política de Privacidade</string>
+    <string name="settings_privacy_desc">Dados, processamento IA e direitos de eliminação</string>
+    <string name="settings_terms">Termos de Serviço</string>
+    <string name="settings_terms_desc">Faturação, diretrizes de uso e regras de conta</string>
+    <string name="settings_danger_zone">ZONA DE PERIGO</string>
+    <string name="settings_delete_desc">Elimine permanentemente a sua conta, contactos do cofre, notas e cache local.</string>
+    <string name="settings_delete_account">Eliminar Conta</string>
+
+    <!-- Pricing -->
+    <string name="pricing_title">Planos e Preços</string>
+    <string name="pricing_subtitle">EXPANDA A SUA REDE EXECUTIVA</string>
+    <string name="pricing_active">Plano Ativo</string>
+    <string name="pricing_included">Incluído</string>
+    <string name="pricing_upgrade">Mudar para %1$s</string>
+</resources>

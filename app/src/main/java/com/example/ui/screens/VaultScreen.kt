@@ -45,11 +45,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -59,10 +62,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.core.BiometricHelper
 import com.example.core.HapticsHelper
 import com.example.core.QrAndPdfUtils
@@ -89,12 +94,14 @@ fun VaultScreen(
     contacts: List<Contact>,
     vaultUnlocked: Boolean,
     aiViewModel: AiStudioViewModel,
+    languageName: String = "English",
     onUnlock: (String?) -> Unit,
     onLock: () -> Unit,
     onSaveContact: (Contact) -> Unit,
     onDeleteContact: (String) -> Unit,
     onStartCall: (Contact) -> Unit,
     onNavigateScanner: () -> Unit,
+    onCreditUsed: () -> Unit = {},
     onToast: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -102,6 +109,7 @@ fun VaultScreen(
     var searchQuery by remember { mutableStateOf("") }
     var expandedId by remember { mutableStateOf<String?>(null) }
     var showAddDialog by remember { mutableStateOf(false) }
+    var activeTab by remember { mutableIntStateOf(0) } // 0 = Contacts, 1 = LinkedIn Intel
 
     val outreachMap by aiViewModel.outreachMap.collectAsState()
     val outreachLoadingId by aiViewModel.outreachLoadingId.collectAsState()
@@ -141,10 +149,10 @@ fun VaultScreen(
                         )
                     }
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text("Smart Contact Vault", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                    Text(stringResource(R.string.vault_gate_title), style = MaterialTheme.typography.headlineMedium, color = Color.White)
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Biometric verification is required to decrypt your executive relationships and AI notes.",
+                        text = stringResource(R.string.vault_gate_desc),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary,
                         textAlign = TextAlign.Center
@@ -181,7 +189,11 @@ fun VaultScreen(
                         Icon(Icons.Filled.LockOpen, null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = if (bioStatus == BiometricHelper.Status.AVAILABLE) "Verify Biometrics" else "Unlock Vault (No Hardware Enrolled)",
+                            text = if (bioStatus == BiometricHelper.Status.AVAILABLE) {
+                                stringResource(R.string.vault_verify_bio)
+                            } else {
+                                stringResource(R.string.vault_unlock_fallback)
+                            },
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -227,15 +239,15 @@ fun VaultScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text("Smart Vault", style = MaterialTheme.typography.displaySmall, color = Color.White)
-                        Text("${contacts.size} ENCRYPTED CONTACTS", style = MaterialTheme.typography.labelMedium, color = EmeraldAccent)
+                        Text(stringResource(R.string.vault_title), style = MaterialTheme.typography.displaySmall, color = Color.White)
+                        Text(stringResource(R.string.vault_encrypted_count, contacts.size), style = MaterialTheme.typography.labelMedium, color = EmeraldAccent)
                     }
                     Row {
                         IconButton(onClick = onNavigateScanner) {
-                            Icon(Icons.Filled.DocumentScanner, contentDescription = "Scan business card", tint = BrightCyan)
+                            Icon(Icons.Filled.DocumentScanner, contentDescription = stringResource(R.string.vault_scan_card), tint = BrightCyan)
                         }
                         IconButton(onClick = { showAddDialog = true }) {
-                            Icon(Icons.Filled.Add, contentDescription = "Add contact", tint = ElectricCyan)
+                            Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.vault_add_manual), tint = ElectricCyan)
                         }
                         IconButton(onClick = onLock) {
                             Icon(Icons.Filled.Lock, contentDescription = "Lock vault", tint = AmberAccent)
@@ -245,11 +257,47 @@ fun VaultScreen(
             }
 
             item {
+                TabRow(
+                    selectedTabIndex = activeTab,
+                    containerColor = Color.Transparent,
+                    contentColor = BrightCyan
+                ) {
+                    Tab(
+                        selected = activeTab == 0,
+                        onClick = { activeTab = 0 },
+                        text = { Text(stringResource(R.string.vault_tab_contacts), maxLines = 1) },
+                        modifier = Modifier.testTag("vault_tab_contacts")
+                    )
+                    Tab(
+                        selected = activeTab == 1,
+                        onClick = { activeTab = 1 },
+                        text = { Text(stringResource(R.string.vault_tab_linkedin), maxLines = 1) },
+                        modifier = Modifier.testTag("vault_tab_linkedin")
+                    )
+                }
+            }
+
+            if (activeTab == 1) {
+                item {
+                    LinkedInIntelPanel(
+                        profile = profile,
+                        languageName = languageName,
+                        aiViewModel = aiViewModel,
+                        onSaveContact = { contact ->
+                            onSaveContact(contact)
+                            activeTab = 0
+                        },
+                        onCreditUsed = onCreditUsed,
+                        onToast = onToast
+                    )
+                }
+            } else {
+            item {
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
                     leadingIcon = { Icon(Icons.Filled.Search, null, tint = TextMuted) },
-                    placeholder = { Text("Search name, company, tag, industry...") },
+                    placeholder = { Text(stringResource(R.string.vault_search_hint)) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
@@ -272,17 +320,17 @@ fun VaultScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Icon(Icons.Filled.DocumentScanner, null, tint = ElectricCyan, modifier = Modifier.size(36.dp))
-                            Text("Your Vault is empty", style = MaterialTheme.typography.titleMedium, color = Color.White)
-                            Text("Scan a physical card with Gemini OCR or add a contact manually.", style = MaterialTheme.typography.bodyMedium, color = TextSecondary, textAlign = TextAlign.Center)
+                            Text(stringResource(R.string.vault_empty_title), style = MaterialTheme.typography.titleMedium, color = Color.White)
+                            Text(stringResource(R.string.vault_empty_desc), style = MaterialTheme.typography.bodyMedium, color = TextSecondary, textAlign = TextAlign.Center)
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Button(
                                     onClick = onNavigateScanner,
                                     colors = ButtonDefaults.buttonColors(containerColor = ElectricCyan, contentColor = Color.Black)
                                 ) {
-                                    Text("Scan Card", fontWeight = FontWeight.Bold)
+                                    Text(stringResource(R.string.vault_scan_card), fontWeight = FontWeight.Bold)
                                 }
                                 OutlinedButton(onClick = { showAddDialog = true }) {
-                                    Text("Add Manually", color = Color.White)
+                                    Text(stringResource(R.string.vault_add_manual), color = Color.White)
                                 }
                             }
                         }
@@ -395,7 +443,7 @@ fun VaultScreen(
                                     ) {
                                         Icon(Icons.Filled.CalendarMonth, null, modifier = Modifier.size(16.dp), tint = BrightCyan)
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Text("Calendar", color = Color.White, fontSize = 12.sp)
+                                        Text(stringResource(R.string.vault_calendar), color = Color.White, fontSize = 12.sp)
                                     }
                                     Button(
                                         onClick = { onStartCall(contact) },
@@ -404,7 +452,7 @@ fun VaultScreen(
                                     ) {
                                         Icon(Icons.Filled.Call, null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Text("Call", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                        Text(stringResource(R.string.vault_call), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     }
                                     IconButton(onClick = { onDeleteContact(keyId) }) {
                                         Icon(Icons.Filled.DeleteOutline, contentDescription = "Delete contact", tint = RedAccent)
@@ -424,7 +472,7 @@ fun VaultScreen(
                                         Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(16.dp))
                                     }
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Generate AI Outreach")
+                                    Text(stringResource(R.string.vault_generate_outreach))
                                 }
 
                                 outreachMap[keyId]?.let { msg ->
@@ -441,7 +489,7 @@ fun VaultScreen(
                                                     onToast("Outreach message copied")
                                                 }
                                             ) {
-                                                Text("Copy Outreach", color = BrightCyan)
+                                                Text(stringResource(R.string.vault_copy_outreach), color = BrightCyan)
                                             }
                                         }
                                     }
@@ -451,6 +499,7 @@ fun VaultScreen(
                     }
                 }
             }
+            } // end else (Contacts tab)
         }
     }
 }

@@ -79,6 +79,7 @@ secrets {
   ignoreList.add("FIREBASE_APPCHECK_DEBUG_TOKEN")
   ignoreList.add("STRIPE_SECRET_KEY")
   ignoreList.add("STRIPE_WEBHOOK_SECRET")
+  ignoreList.add("OPENAI_API_KEY")
 }
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
@@ -112,6 +113,7 @@ dependencies {
   implementation(libs.coil.compose)
   implementation(libs.firebase.ai)
   implementation(libs.firebase.firestore)
+  implementation(libs.firebase.database)
   implementation(libs.firebase.auth)
   implementation(libs.firebase.messaging)
   implementation(libs.androidx.credentials)

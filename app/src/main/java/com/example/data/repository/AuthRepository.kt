@@ -16,6 +16,7 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Co
 import com.google.firebase.Firebase
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
+import com.google.firebase.auth.userProfileChangeRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -136,6 +137,77 @@ object AuthRepository {
                     onSignOutComplete()
                 }
             }
+        }
+    }
+
+    fun isValidEmail(email: String): Boolean {
+        val trimmed = email.trim()
+        return trimmed.isNotEmpty() && Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$").matches(trimmed)
+    }
+
+    suspend fun signInWithEmail(email: String, password: String): Result<Unit> {
+        val cleanEmail = email.trim()
+        if (!isValidEmail(cleanEmail)) {
+            return Result.failure(IllegalArgumentException("Please enter a valid email address."))
+        }
+        if (password.isEmpty()) {
+            return Result.failure(IllegalArgumentException("Please enter your password."))
+        }
+        return try {
+            Firebase.auth.signInWithEmailAndPassword(cleanEmail, password).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Email sign-in failed", e)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun createAccountWithEmail(fullName: String, email: String, password: String): Result<Unit> {
+        val cleanName = fullName.trim()
+        val cleanEmail = email.trim()
+        if (cleanName.isEmpty()) {
+            return Result.failure(IllegalArgumentException("Please enter your full name."))
+        }
+        if (!isValidEmail(cleanEmail)) {
+            return Result.failure(IllegalArgumentException("Please enter a valid email address."))
+        }
+        if (password.length < 8) {
+            return Result.failure(IllegalArgumentException("Password must be at least 8 characters."))
+        }
+        return try {
+            val result = Firebase.auth.createUserWithEmailAndPassword(cleanEmail, password).await()
+            result.user?.let { user ->
+                runCatching {
+                    user.updateProfile(userProfileChangeRequest { displayName = cleanName }).await()
+                }
+                runCatching {
+                    user.sendEmailVerification().await()
+                }
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Email account creation failed", e)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun sendPasswordReset(email: String): Result<Unit> {
+        val cleanEmail = email.trim()
+        if (!isValidEmail(cleanEmail)) {
+            return Result.failure(IllegalArgumentException("Please enter a valid email address."))
+        }
+        return try {
+            Firebase.auth.sendPasswordResetEmail(cleanEmail).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Password reset failed", e)
+            Result.failure(e)
         }
     }
 }

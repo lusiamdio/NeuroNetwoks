@@ -46,9 +46,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.core.HapticsHelper
 import com.example.core.QrAndPdfUtils
 import com.example.data.model.ProximitySession
@@ -110,7 +112,7 @@ fun DashboardScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text("My Profile", style = MaterialTheme.typography.displaySmall, color = Color.White)
+                            Text(stringResource(R.string.dash_my_profile), style = MaterialTheme.typography.displaySmall, color = Color.White)
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(50))
@@ -155,7 +157,7 @@ fun DashboardScreen(
                     ) {
                         Icon(Icons.Filled.PictureAsPdf, null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("PDF", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(stringResource(R.string.dash_pdf), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
                 }
             }
@@ -175,8 +177,8 @@ fun DashboardScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                         QuickActionCard(
                             icon = Icons.Filled.ContentCopy,
-                            title = "Copy Link",
-                            subtitle = "Card URL",
+                            title = stringResource(R.string.dash_copy_link),
+                            subtitle = stringResource(R.string.dash_card_url),
                             accent = ElectricCyan,
                             modifier = Modifier
                                 .weight(1f)
@@ -188,8 +190,8 @@ fun DashboardScreen(
                         }
                         QuickActionCard(
                             icon = Icons.Filled.QrCode2,
-                            title = "Show QR",
-                            subtitle = "Instant scan",
+                            title = stringResource(R.string.dash_show_qr),
+                            subtitle = stringResource(R.string.dash_instant_scan),
                             accent = BrightCyan,
                             modifier = Modifier
                                 .weight(1f)
@@ -202,8 +204,8 @@ fun DashboardScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                         QuickActionCard(
                             icon = Icons.Filled.Share,
-                            title = "Share App",
-                            subtitle = "Multi-channel",
+                            title = stringResource(R.string.dash_share_app),
+                            subtitle = stringResource(R.string.dash_multi_channel),
                             accent = EmeraldAccent,
                             modifier = Modifier
                                 .weight(1f)
@@ -214,7 +216,7 @@ fun DashboardScreen(
                         }
                         QuickActionCard(
                             icon = Icons.Filled.Radar,
-                            title = "Proximity",
+                            title = stringResource(R.string.dash_proximity),
                             subtitle = "$proximityCount nearby",
                             accent = GoldAccent,
                             modifier = Modifier
@@ -253,14 +255,14 @@ fun DashboardScreen(
                             Icon(Icons.Filled.Radar, null, tint = EmeraldAccent, modifier = Modifier.size(22.dp))
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("PROXIMITY RADAR", style = MaterialTheme.typography.labelMedium, color = EmeraldAccent)
+                            Text(stringResource(R.string.dash_proximity_radar), style = MaterialTheme.typography.labelMedium, color = EmeraldAccent)
                             Text(
                                 text = if (proximityCount > 0) "$proximityCount active professionals detected nearby" else "Tap to scan & broadcast your card nearby",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = Color.White
                             )
                         }
-                        Text("OPEN", fontFamily = JetBrainsMonoFontFamily, fontSize = 10.sp, color = BrightCyan, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.dash_open), fontFamily = JetBrainsMonoFontFamily, fontSize = 10.sp, color = BrightCyan, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -279,7 +281,7 @@ fun DashboardScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("30-DAY PERFORMANCE", style = MaterialTheme.typography.labelMedium, color = BrightCyan)
+                            Text(stringResource(R.string.dash_performance), style = MaterialTheme.typography.labelMedium, color = BrightCyan)
                             Icon(Icons.Outlined.TrendingUp, null, tint = EmeraldAccent, modifier = Modifier.size(18.dp))
                         }
 

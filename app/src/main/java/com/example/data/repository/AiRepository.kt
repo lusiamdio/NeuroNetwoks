@@ -2,10 +2,14 @@ package com.example.data.repository
 
 import android.graphics.Bitmap
 import android.util.Log
+import com.example.core.LinkedInIntelUtils
+import com.example.core.OpenAiFallbackClient
 import com.example.data.model.CardConcept
 import com.example.data.model.ChatMessage
 import com.example.data.model.Contact
 import com.example.data.model.ExtractedCard
+import com.example.data.model.ProspectIntel
+import com.example.data.model.ProspectSource
 import com.example.data.model.UserProfile
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
@@ -18,6 +22,7 @@ import com.google.firebase.ai.type.ResponseModality
 import com.google.firebase.ai.type.Schema
 import com.google.firebase.ai.type.ServerException
 import com.google.firebase.ai.type.ThinkingLevel
+import com.google.firebase.ai.type.Tool
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import com.google.firebase.ai.type.thinkingConfig
@@ -153,7 +158,28 @@ class AiRepository {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Chat turn failed", e)
+            Log.w(TAG, "Gemini chat turn failed; trying OpenAI fallback", e)
+            if (OpenAiFallbackClient.isConfigured) {
+                val personaInstruction = "You are an executive assistant inside Neuro NetWorks operating as a $persona."
+                val fallbackRes = OpenAiFallbackClient.generateText(
+                    systemInstruction = personaInstruction,
+                    prompt = userPrompt,
+                    history = history
+                )
+                if (fallbackRes.isSuccess) {
+                    val reply = fallbackRes.getOrThrow()
+                    onStreamChunk(reply)
+                    return Result.success(
+                        ChatMessage(
+                            id = "m_${System.currentTimeMillis()}",
+                            role = "model",
+                            text = reply,
+                            persona = persona,
+                            citations = listOf("Fallback: OpenAI gpt-4o-mini")
+                        )
+                    )
+                }
+            }
             Result.failure(e)
         }
     }
@@ -214,7 +240,15 @@ class AiRepository {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Networking copy failed", e)
+            Log.w(TAG, "Gemini networking copy failed; trying OpenAI fallback", e)
+            if (OpenAiFallbackClient.isConfigured) {
+                val prompt = "Mode: $mode. Profile: ${profile?.fullName ?: "Executive"}, ${profile?.jobTitle ?: "Leader"} at ${profile?.company ?: "Organization"}. Context: $contextText"
+                val fb = OpenAiFallbackClient.generateText(
+                    systemInstruction = "You are Neuro NetWorks AI Networking Assistant. Produce crisp executive copy.",
+                    prompt = prompt
+                )
+                if (fb.isSuccess) return fb
+            }
             Result.failure(e)
         }
     }
@@ -235,7 +269,15 @@ class AiRepository {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Outreach failed", e)
+            Log.w(TAG, "Gemini outreach failed; trying OpenAI fallback", e)
+            if (OpenAiFallbackClient.isConfigured) {
+                val prompt = "Write a warm under-90-word executive outreach message from ${profile?.fullName ?: "me"} to ${contact.fullName} (${contact.jobTitle} at ${contact.company}). Notes: ${contact.notes.ifBlank { contact.aiSummary }}"
+                val fb = OpenAiFallbackClient.generateText(
+                    systemInstruction = "You write concise, high-signal executive outreach messages.",
+                    prompt = prompt
+                )
+                if (fb.isSuccess) return fb
+            }
             Result.failure(e)
         }
     }
@@ -335,6 +377,109 @@ class AiRepository {
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Card concept generation failed", e)
+            Result.failure(e)
+        }
+    }
+
+    // 7. LinkedIn Prospect Public Intel (Google Search Grounding)
+    suspend fun analyzeLinkedInProspect(
+        normalizedUrl: String,
+        meetingContext: String,
+        profile: UserProfile?,
+        languageName: String
+    ): Result<ProspectIntel> {
+        return try {
+            val nameHint = LinkedInIntelUtils.extractNameHint(normalizedUrl)
+            val searchInstruction = """
+                You are an executive networking researcher inside Neuro NetWorks.
+                Use Google Search grounding to gather the MOST RECENT publicly indexed information about the prospect referenced by this LinkedIn URL: $normalizedUrl (name hint from URL: $nameHint).
+                Do NOT claim to have accessed private login-walled LinkedIn profile sections. If exact public details are sparse, state transparently what is publicly verifiable vs general sector context.
+                Write all content strictly in $languageName, while keeping these exact uppercase section labels unchanged:
+                NAME: <Full name or best verified match>
+                HEADLINE: <Current role / title>
+                COMPANY: <Current company or organization>
+                INDUSTRY: <Industry sector>
+                HIGHLIGHTS:
+                - <Up to 4 concise bullet points on recent public work, talks, launches, press, or roles>
+                COMMON_GROUND:
+                - <Up to 3 relevant conversation angles linking the user's background to the prospect>
+                ICEBREAKERS:
+                - <3 distinct, natural, non-salesy networking icebreakers>
+                FOLLOW_UP:
+                <One crisp, warm first-touch LinkedIn/email message under 85 words>
+            """.trimIndent()
+
+            val pModel = Firebase.ai.generativeModel(
+                modelName = PRIMARY_MODEL,
+                tools = listOf(Tool.googleSearch()),
+                generationConfig = generationConfig {
+                    thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.LOW }
+                },
+                systemInstruction = content { text(searchInstruction) }
+            )
+            val fModel = Firebase.ai.generativeModel(
+                modelName = FALLBACK_MODEL,
+                tools = listOf(Tool.googleSearch()),
+                generationConfig = generationConfig {
+                    thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.MINIMAL }
+                },
+                systemInstruction = content { text(searchInstruction) }
+            )
+
+            val userPrompt = buildString {
+                append("Research public information for: $normalizedUrl (hint: $nameHint).\n")
+                append("My executive profile: ${profile?.fullName ?: "Executive"}, ")
+                append("${profile?.jobTitle ?: "Leader"} at ${profile?.company ?: "Organization"} ")
+                append("(${profile?.industry ?: "Technology"}).\n")
+                if (meetingContext.isNotBlank()) {
+                    append("Networking context: $meetingContext\n")
+                }
+                append("Prioritize recent public news, posts, speaking engagements, funding, or leadership updates.")
+            }
+
+            val response = runWithFallback(pModel, fModel) { model ->
+                model.generateContent(userPrompt)
+            }
+            val rawText = response.text.orEmpty()
+            val sources = response.candidates
+                .firstOrNull()
+                ?.groundingMetadata
+                ?.groundingChunks
+                ?.mapNotNull { chunk ->
+                    val web = chunk.web ?: return@mapNotNull null
+                    val uri = web.uri ?: return@mapNotNull null
+                    if (!uri.startsWith("https://")) return@mapNotNull null
+                    ProspectSource(
+                        title = web.title?.takeIf { it.isNotBlank() } ?: uri,
+                        uri = uri
+                    )
+                }
+                ?.distinctBy { it.uri }
+                .orEmpty()
+
+            if (rawText.isBlank()) {
+                Result.failure(IllegalStateException("No public research summary was returned."))
+            } else {
+                Result.success(LinkedInIntelUtils.parseProspectIntel(rawText, normalizedUrl, sources))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Gemini LinkedIn prospect intel failed; trying OpenAI fallback", e)
+            if (OpenAiFallbackClient.isConfigured) {
+                val nameHint = LinkedInIntelUtils.extractNameHint(normalizedUrl)
+                val sys = "You are an executive networking advisor. Respond strictly in $languageName using these exact section headers: NAME:, HEADLINE:, COMPANY:, INDUSTRY:, HIGHLIGHTS:, COMMON_GROUND:, ICEBREAKERS:, FOLLOW_UP:. State transparently that live web lookup was unavailable (fallback mode) and never fabricate private LinkedIn data."
+                val prompt = "Prospect LinkedIn URL: $normalizedUrl (name hint: $nameHint). Context: $meetingContext. My profile: ${profile?.fullName ?: "Executive"}, ${profile?.jobTitle ?: "Leader"} at ${profile?.company ?: "Organization"}."
+                val fb = OpenAiFallbackClient.generateText(sys, prompt)
+                if (fb.isSuccess) {
+                    val parsed = LinkedInIntelUtils.parseProspectIntel(
+                        rawText = fb.getOrThrow(),
+                        url = normalizedUrl,
+                        sources = emptyList()
+                    )
+                    return Result.success(parsed)
+                }
+            }
             Result.failure(e)
         }
     }

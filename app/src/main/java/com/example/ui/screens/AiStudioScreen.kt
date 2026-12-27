@@ -76,10 +76,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.example.R
 import com.example.core.LocationHelper
 import com.example.core.QrAndPdfUtils
 import com.example.data.model.CardComment
@@ -131,8 +133,8 @@ fun AiStudioScreen(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(Icons.Filled.Psychology, null, tint = BrightCyan, modifier = Modifier.size(30.dp).alpha(pulseAlpha))
                 Column {
-                    Text("AI Design Studio", style = MaterialTheme.typography.headlineMedium, color = Color.White)
-                    Text("GEMINI NEURAL WORKBENCH", style = MaterialTheme.typography.labelMedium, color = BrightCyan)
+                    Text(stringResource(R.string.studio_title), style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                    Text(stringResource(R.string.studio_subtitle), style = MaterialTheme.typography.labelMedium, color = BrightCyan)
                 }
             }
 
@@ -172,7 +174,7 @@ fun AiStudioScreen(
                     topTab = 0
                     onTabChanged(0)
                 },
-                text = { Text("AI Labs", maxLines = 1) }
+                text = { Text(stringResource(R.string.studio_tab_labs), maxLines = 1) }
             )
             Tab(
                 selected = topTab == 1,
@@ -180,7 +182,7 @@ fun AiStudioScreen(
                     topTab = 1
                     onTabChanged(1)
                 },
-                text = { Text("Card Builder", maxLines = 1) }
+                text = { Text(stringResource(R.string.studio_tab_builder), maxLines = 1) }
             )
             Tab(
                 selected = topTab == 2,
@@ -188,7 +190,7 @@ fun AiStudioScreen(
                     topTab = 2
                     onTabChanged(2)
                 },
-                text = { Text("Concepts", maxLines = 1) }
+                text = { Text(stringResource(R.string.studio_tab_concepts), maxLines = 1) }
             )
         }
 

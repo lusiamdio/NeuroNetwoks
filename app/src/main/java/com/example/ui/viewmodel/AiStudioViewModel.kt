@@ -3,10 +3,12 @@ package com.example.ui.viewmodel
 import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.core.LinkedInIntelUtils
 import com.example.data.model.CardConcept
 import com.example.data.model.ChatMessage
 import com.example.data.model.Contact
 import com.example.data.model.ExtractedCard
+import com.example.data.model.ProspectIntel
 import com.example.data.model.UserProfile
 import com.example.data.repository.AiRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,6 +42,13 @@ sealed interface ConceptState {
     data object Loading : ConceptState
     data class Success(val concept: CardConcept) : ConceptState
     data class Error(val message: String) : ConceptState
+}
+
+sealed interface ProspectIntelState {
+    data object Idle : ProspectIntelState
+    data object Loading : ProspectIntelState
+    data class Success(val intel: ProspectIntel) : ProspectIntelState
+    data class Error(val message: String) : ProspectIntelState
 }
 
 class AiStudioViewModel(
@@ -208,5 +217,44 @@ class AiStudioViewModel(
                 }
             _outreachLoadingId.value = null
         }
+    }
+
+    // --- Vault LinkedIn Prospect Intel ---
+    private val _prospectIntelState = MutableStateFlow<ProspectIntelState>(ProspectIntelState.Idle)
+    val prospectIntelState: StateFlow<ProspectIntelState> = _prospectIntelState.asStateFlow()
+
+    fun analyzeLinkedInProspect(
+        rawUrl: String,
+        meetingContext: String,
+        profile: UserProfile?,
+        languageName: String,
+        invalidUrlMessage: String,
+        onCreditUsed: () -> Unit
+    ) {
+        val normalized = LinkedInIntelUtils.normalizeAndValidateUrl(rawUrl)
+        if (normalized == null) {
+            _prospectIntelState.value = ProspectIntelState.Error(invalidUrlMessage)
+            return
+        }
+        _prospectIntelState.value = ProspectIntelState.Loading
+        viewModelScope.launch {
+            aiRepository.analyzeLinkedInProspect(
+                normalizedUrl = normalized,
+                meetingContext = meetingContext.trim(),
+                profile = profile,
+                languageName = languageName
+            ).onSuccess { intel ->
+                _prospectIntelState.value = ProspectIntelState.Success(intel)
+                onCreditUsed()
+            }.onFailure { err ->
+                _prospectIntelState.value = ProspectIntelState.Error(
+                    err.localizedMessage ?: "Unable to retrieve public prospect information."
+                )
+            }
+        }
+    }
+
+    fun resetLinkedInIntel() {
+        _prospectIntelState.value = ProspectIntelState.Idle
     }
 }

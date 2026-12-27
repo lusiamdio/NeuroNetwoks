@@ -17,6 +17,7 @@ import com.example.data.model.NotificationItem
 import com.example.data.model.ProximitySession
 import com.example.data.model.UserProfile
 import com.example.data.repository.NeuroRepository
+import com.example.data.repository.RealtimePresenceRepository
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.auth
@@ -46,7 +47,8 @@ sealed interface SyncBannerState {
 class NeuroViewModel(
     private val uid: String,
     private val repository: NeuroRepository,
-    connectivityObserver: ConnectivityObserver
+    connectivityObserver: ConnectivityObserver,
+    private val presenceRepository: RealtimePresenceRepository? = null
 ) : ViewModel() {
 
     val isOnline: StateFlow<Boolean> = connectivityObserver.isOnline
@@ -93,6 +95,10 @@ class NeuroViewModel(
 
     private val _toast = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val toast: SharedFlow<String> = _toast.asSharedFlow()
+
+    val rtdbOnlineCount: StateFlow<Int> = (presenceRepository?.observeOnlineCount()
+        ?: kotlinx.coroutines.flow.flowOf(0))
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), 0)
 
     private var adminStreamsStarted = false
 
@@ -144,6 +150,7 @@ class NeuroViewModel(
                 res.onSuccess { p ->
                     _profile.value = p
                     _syncState.value = SyncBannerState.Synced
+                    presenceRepository?.startPresence(uid, p.fullName)
                     if (p.isAdmin) startAdminStreams()
                 }.onFailure { err ->
                     _syncState.value = SyncBannerState.Error(err.localizedMessage ?: "Offline mode active")
@@ -412,13 +419,20 @@ class NeuroViewModel(
         }
     }
 
+    override fun onCleared() {
+        presenceRepository?.stopPresence()
+        super.onCleared()
+    }
+
     companion object {
         fun provideFactory(context: Context, uid: String): ViewModelProvider.Factory = viewModelFactory {
             initializer {
+                val appContext = context.applicationContext
                 NeuroViewModel(
                     uid = uid,
-                    repository = NeuroRepository(context.applicationContext),
-                    connectivityObserver = ConnectivityObserver(context.applicationContext)
+                    repository = NeuroRepository(appContext),
+                    connectivityObserver = ConnectivityObserver(appContext),
+                    presenceRepository = RealtimePresenceRepository(appContext)
                 )
             }
         }

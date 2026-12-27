@@ -6,6 +6,7 @@ const Stripe = require("stripe");
 
 const stripeSecretKey = defineSecret("STRIPE_SECRET_KEY");
 const stripeWebhookSecret = defineSecret("STRIPE_WEBHOOK_SECRET");
+const openaiApiKey = defineSecret("OPENAI_API_KEY");
 
 const FIRESTORE_DATABASE_ID =
   "ai-studio-android-neuronet-6aa1821f-9ed3-4a2f-96bd-ad0966ef995b";
@@ -145,6 +146,84 @@ exports.stripeWebhook = onRequest(
     } catch (err) {
       console.error("Webhook processing error:", err.message);
       res.status(500).send("Webhook handler error");
+    }
+  }
+);
+
+exports.openaiFallback = onRequest(
+  { secrets: [openaiApiKey], cors: false },
+  async (req, res) => {
+    if (req.method !== "POST") {
+      res.status(405).json({ error: "Method not allowed." });
+      return;
+    }
+
+    const authHeader = req.headers.authorization || "";
+    const match = authHeader.match(/^Bearer\s+(.+)$/i);
+    if (!match) {
+      res.status(401).json({ error: "Missing Authorization Bearer token." });
+      return;
+    }
+
+    try {
+      await admin.auth().verifyIdToken(match[1]);
+    } catch (_err) {
+      res.status(401).json({ error: "Invalid or expired sign-in token." });
+      return;
+    }
+
+    const rawSystem = typeof req.body?.systemInstruction === "string"
+      ? req.body.systemInstruction.slice(0, 4000)
+      : "";
+    const rawPrompt = typeof req.body?.prompt === "string"
+      ? req.body.prompt.trim().slice(0, 8000)
+      : "";
+    const rawHistory = Array.isArray(req.body?.history) ? req.body.history.slice(-10) : [];
+
+    if (!rawPrompt) {
+      res.status(400).json({ error: "Prompt is required." });
+      return;
+    }
+
+    const messages = [];
+    if (rawSystem) {
+      messages.push({ role: "system", content: rawSystem });
+    }
+    for (const msg of rawHistory) {
+      if (!msg || typeof msg.text !== "string") continue;
+      const role = msg.role === "assistant" || msg.role === "model" ? "assistant" : "user";
+      const text = msg.text.slice(0, 4000);
+      if (text) messages.push({ role, content: text });
+    }
+    messages.push({ role: "user", content: rawPrompt });
+
+    try {
+      const apiRes = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${openaiApiKey.value()}`,
+        },
+        body: JSON.stringify({
+          model: "gpt-4o-mini",
+          messages,
+          max_tokens: 1200,
+          temperature: 0.6,
+        }),
+      });
+
+      const data = await apiRes.json().catch(() => ({}));
+      if (!apiRes.ok) {
+        console.error("OpenAI fallback error:", apiRes.status, data?.error?.message || "");
+        res.status(502).json({ error: "OpenAI fallback request failed." });
+        return;
+      }
+
+      const text = data?.choices?.[0]?.message?.content || "";
+      res.status(200).json({ text, model: "gpt-4o-mini" });
+    } catch (err) {
+      console.error("OpenAI fallback exception:", err.message);
+      res.status(500).json({ error: "OpenAI fallback service unavailable." });
     }
   }
 );

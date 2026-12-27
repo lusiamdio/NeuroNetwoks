@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -155,7 +156,7 @@ fun NeuroTopBar(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "Offline (Local Cache)",
+                                text = stringResource(R.string.offline_cache),
                                 fontFamily = JetBrainsMonoFontFamily,
                                 fontSize = 9.sp,
                                 color = AmberAccent,
@@ -204,15 +205,15 @@ fun NeuroTopBar(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("ALERTS & BROADCASTS", style = MaterialTheme.typography.labelMedium, color = BrightCyan)
+                            Text(stringResource(R.string.alerts_broadcasts), style = MaterialTheme.typography.labelMedium, color = BrightCyan)
                             TextButton(onClick = { onMarkAllRead() }) {
-                                Text("Mark all read", fontSize = 11.sp, color = ElectricCyan)
+                                Text(stringResource(R.string.mark_all_read), fontSize = 11.sp, color = ElectricCyan)
                             }
                         }
                         HorizontalDivider(color = BorderWhiteSubtle)
                         if (broadcasts.isEmpty() && notifications.isEmpty()) {
                             Box(modifier = Modifier.padding(16.dp)) {
-                                Text("All clear. No unread alerts.", style = MaterialTheme.typography.bodyMedium, color = TextMuted)
+                                Text(stringResource(R.string.no_unread_alerts), style = MaterialTheme.typography.bodyMedium, color = TextMuted)
                             }
                         } else {
                             broadcasts.take(3).forEach { b ->
@@ -287,7 +288,7 @@ fun NeuroTopBar(
                         if (profile?.isAdmin == true) {
                             DropdownMenuItem(
                                 leadingIcon = { Icon(Icons.Filled.AdminPanelSettings, null, tint = AmberAccent) },
-                                text = { Text("Admin Console", color = AmberAccent, fontWeight = FontWeight.SemiBold) },
+                                text = { Text(stringResource(R.string.nav_admin), color = AmberAccent, fontWeight = FontWeight.SemiBold) },
                                 onClick = {
                                     showProfileMenu = false
                                     onNavigate("admin")
@@ -297,7 +298,7 @@ fun NeuroTopBar(
                         }
                         DropdownMenuItem(
                             leadingIcon = { Icon(Icons.Filled.Person, null, tint = Color.White) },
-                            text = { Text("Edit Profile", color = Color.White) },
+                            text = { Text(stringResource(R.string.edit_profile), color = Color.White) },
                             onClick = {
                                 showProfileMenu = false
                                 onNavigate("settings")
@@ -305,7 +306,7 @@ fun NeuroTopBar(
                         )
                         DropdownMenuItem(
                             leadingIcon = { Icon(Icons.Filled.CreditCard, null, tint = Color.White) },
-                            text = { Text("Edit Cards", color = Color.White) },
+                            text = { Text(stringResource(R.string.edit_cards), color = Color.White) },
                             onClick = {
                                 showProfileMenu = false
                                 onNavigate("my_cards")
@@ -313,7 +314,7 @@ fun NeuroTopBar(
                         )
                         DropdownMenuItem(
                             leadingIcon = { Icon(Icons.Filled.Settings, null, tint = Color.White) },
-                            text = { Text("Settings", color = Color.White) },
+                            text = { Text(stringResource(R.string.nav_settings), color = Color.White) },
                             onClick = {
                                 showProfileMenu = false
                                 onNavigate("settings")
@@ -322,7 +323,7 @@ fun NeuroTopBar(
                         HorizontalDivider(color = BorderWhiteSubtle)
                         DropdownMenuItem(
                             leadingIcon = { Icon(Icons.AutoMirrored.Filled.Logout, null, tint = RedAccent) },
-                            text = { Text("Sign Out", color = RedAccent) },
+                            text = { Text(stringResource(R.string.sign_out), color = RedAccent) },
                             onClick = {
                                 showProfileMenu = false
                                 onSignOut()

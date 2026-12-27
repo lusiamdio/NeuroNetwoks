@@ -330,3 +330,23 @@ data class ExtractedCard(
     val phone: String,
     val industry: String
 )
+
+data class ProspectSource(
+    val title: String,
+    val uri: String
+)
+
+data class ProspectIntel(
+    val url: String,
+    val fullName: String,
+    val headline: String = "",
+    val company: String = "",
+    val industry: String = "",
+    val highlights: List<String> = emptyList(),
+    val commonGround: List<String> = emptyList(),
+    val icebreakers: List<String> = emptyList(),
+    val followUpMessage: String = "",
+    val sources: List<ProspectSource> = emptyList(),
+    val rawFallback: String = ""
+)
+
